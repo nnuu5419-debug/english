@@ -1,4 +1,3 @@
-import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,15 +11,14 @@ import {
   computeUserProgress,
   createUserRecord,
   hashPassword,
-    issueCertificateIfEligible,
+  issueCertificateIfEligible,
   loadDb,
   saveDb,
   toPublicUser,
   verifyPassword,
   type StoredUser,
-} from './store.ts';
-import { adminAuth } from './firebase-admin.ts';
-import type { AdminStats, CefrLevel, Flashcard, Lesson, UserRole } from '../src/types.ts';
+} from './store';
+import type { AdminStats, CefrLevel, Flashcard, Lesson, UserRole } from '../src/types';
 
 
 // Session signing key (never hardcoded; ephemeral random secret if env not provided)
@@ -620,6 +618,7 @@ app.post('/api/auth/google', async (req, res) => {
   }
 
   try {
+    const { adminAuth } = await import('./firebase-admin');
     const decoded = await adminAuth.verifyIdToken(parsed.data.idToken);
     if (!decoded.email || decoded.email_verified === false) {
       res.status(401).json({ error: 'Google account email must be verified.' });
@@ -1824,5 +1823,13 @@ app.patch('/api/admin/users/:id/role', requireAdminOnly, (req: AuthedRequest, re
 // Catch unmatched /api/* routes with a clean JSON 404
 app.all('/api/*', (req, res) => {
   res.status(404).json({ error: `API endpoint not found: ${req.method} ${req.path}` });
+});
+
+// Global Express JSON error handler
+app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  console.error('Unhandled API error:', err);
+  if (res.headersSent) return;
+  const message = err instanceof Error ? err.message : 'Internal server error';
+  res.status(500).json({ error: message });
 });
 

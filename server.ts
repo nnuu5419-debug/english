@@ -2,8 +2,8 @@ import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
-import { app } from './server/app.ts';
-import { hydrateDbFromSupabase } from './server/store.ts';
+import { app } from './server/app';
+import { hydrateDbFromSupabase } from './server/store';
 
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';

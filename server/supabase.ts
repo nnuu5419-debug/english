@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { FluentUpDatabase } from './store.ts';
+import type { FluentUpDatabase } from './store';
 
 let client: SupabaseClient | null | undefined;
 let unreachableUntil = 0;

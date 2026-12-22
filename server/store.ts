@@ -12,8 +12,8 @@ import type {
   PublicUser,
   TestResult,
   UserRole,
-} from '../src/types.ts';
-import { fetchStateFromSupabase, isSupabaseReachable, pushStateToSupabase } from './supabase.ts';
+} from '../src/types';
+import { fetchStateFromSupabase, isSupabaseReachable, pushStateToSupabase } from './supabase';
 
 export interface StoredUser extends PublicUser {
   passwordSalt: string;

@@ -10,8 +10,8 @@
     }
   ],
   "functions": {
-    "api/index.ts": {
-      "includeFiles": "{data/fluentup.json,firebase-applet-config.json}"
+    "api/index.mjs": {
+      "includeFiles": "data/fluentup.json"
     }
   }
 }
