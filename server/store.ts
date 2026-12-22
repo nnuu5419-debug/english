@@ -83,7 +83,9 @@ export interface FluentUpDatabase {
   siteImages?: SiteImages;
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const SEED_DB_FILE = path.resolve(process.cwd(), 'data', 'fluentup.json');
+const DATA_DIR = IS_VERCEL ? '/tmp/easy-english-data' : path.resolve(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'fluentup.json');
 
 export function hashPassword(password: string, existingSalt?: string): { salt: string; hash: string } {
@@ -1239,8 +1241,13 @@ export function loadDb(): FluentUpDatabase {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
-    if (fs.existsSync(DB_FILE)) {
-      const raw = fs.readFileSync(DB_FILE, 'utf-8');
+    const candidateFile = fs.existsSync(DB_FILE)
+      ? DB_FILE
+      : fs.existsSync(SEED_DB_FILE)
+      ? SEED_DB_FILE
+      : null;
+    if (candidateFile) {
+      const raw = fs.readFileSync(candidateFile, 'utf-8');
       const parsed = JSON.parse(raw) as FluentUpDatabase;
       if (parsed && Array.isArray(parsed.courses) && Array.isArray(parsed.lessons)) {
         if (!Array.isArray(parsed.flashcards)) {

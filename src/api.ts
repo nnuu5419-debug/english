@@ -37,6 +37,11 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(url, { ...options, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (res.status === 404 && !data.error) {
+      throw new Error(
+        `Request failed (404): Backend API server (${url}) is not running at this URL.`
+      );
+    }
     throw new Error(data.error || `Request failed (${res.status})`);
   }
   return data as T;
