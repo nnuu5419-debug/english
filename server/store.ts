@@ -13,7 +13,7 @@ import type {
   TestResult,
   UserRole,
 } from '../src/types.ts';
-import { fetchStateFromSupabase, pushStateToSupabase } from './supabase.ts';
+import { fetchStateFromSupabase, isSupabaseReachable, pushStateToSupabase } from './supabase.ts';
 
 export interface StoredUser extends PublicUser {
   passwordSalt: string;
@@ -1292,7 +1292,9 @@ export async function hydrateDbFromSupabase(): Promise<void> {
     return;
   }
   const current = loadDb();
-  await pushStateToSupabase(current);
+  if (isSupabaseReachable()) {
+    await pushStateToSupabase(current);
+  }
 }
 
 export function saveDb(db: FluentUpDatabase): void {
