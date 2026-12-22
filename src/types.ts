@@ -128,6 +128,27 @@ export interface Certificate {
   averageScore: number;
 }
 
+export interface CustomDailyGoal {
+  id: string;
+  title: string;
+  target: number;
+  current: number;
+  date: string;
+}
+
+export interface StudyStreakInfo {
+  currentStreak: number;
+  longestStreak: number;
+  dailyTargetMinutes: number;
+  todayMinutes: number;
+  dailyTargetLessons: number;
+  todayLessons: number;
+  dailyTargetPronunciations: number;
+  todayPronunciations: number;
+  dailyChecklist: CustomDailyGoal[];
+  weeklyDays: { date: string; minutes: number; active: boolean }[];
+}
+
 export interface ProgressSnapshot {
   completedLessonIds: string[];
   watchedVideoLessonIds: string[];
@@ -138,6 +159,7 @@ export interface ProgressSnapshot {
   overallPercent: number;
   averageScore: number;
   currentLevel: CefrLevel;
+  studyStreak: StudyStreakInfo;
 }
 
 export interface AdminStats {
@@ -150,6 +172,12 @@ export interface AdminStats {
   levelDistribution: { level: CefrLevel; students: number; lessons: number; passRate: number }[];
 }
 
+export interface SiteImages {
+  heroImageUrl: string;
+  aboutImageUrl: string;
+  aiImageUrl: string;
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -157,10 +185,57 @@ export interface ChatMessage {
   timestamp: string;
 }
 
+export type FlashcardStatus = 'new' | 'learning' | 'mastered';
+
+export interface Flashcard {
+  id: string;
+  userId: string;
+  word: string;
+  translation: string;
+  phonetic: string;
+  partOfSpeech: string;
+  exampleSentence: string;
+  exampleTranslation: string;
+  tip?: string;
+  level: CefrLevel;
+  deckName: string;
+  status: FlashcardStatus;
+  reviewCount: number;
+  createdAt: string;
+}
+
+export interface FlashcardAiSuggestion {
+  phonetic: string;
+  partOfSpeech: string;
+  suggestedTranslation: string;
+  exampleSentence: string;
+  exampleTranslation: string;
+  tip: string;
+}
+
+export interface PronunciationWordFeedback {
+  word: string;
+  status: 'correct' | 'minor' | 'issue';
+  note: string;
+}
+
+export interface PronunciationEvaluation {
+  transcript: string;
+  overallScore: number;
+  accuracyScore: number;
+  fluencyScore: number;
+  completenessScore: number;
+  verdict: 'excellent' | 'good' | 'practice';
+  summaryFeedback: string;
+  tip: string;
+  words: PronunciationWordFeedback[];
+}
+
 export type PageRoute =
   | 'home'
   | 'courses'
   | 'lesson'
+  | 'flashcards'
   | 'dashboard'
   | 'profile'
   | 'certificates'

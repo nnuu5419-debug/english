@@ -1,6 +1,6 @@
 {
   "name": "FLUENTUP",
   "description": "FLUENTUP — Learn English. Build Your Future. Modern trilingual (KG/RU/EN) online English learning platform with courses (A1–C1), video lessons, interactive tests, progress dashboard, PDF certificates, AI assistant, and admin panel.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

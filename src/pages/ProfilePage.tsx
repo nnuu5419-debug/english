@@ -43,7 +43,7 @@ export function ProfilePage({ lang, user, onUpdateUser, onLangChange, onLogout }
     <div className="max-w-[780px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14 animate-fade-up">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="font-display font-bold text-3xl text-[#0B1224]">{t.profile.title}</h1>
+          <h1 className="font-display font-bold text-3xl text-[#152428]">{t.profile.title}</h1>
           <p className="text-sm text-slate-600 mt-1">{t.profile.subtitle}</p>
         </div>
         <button
@@ -56,19 +56,19 @@ export function ProfilePage({ lang, user, onUpdateUser, onLangChange, onLogout }
         </button>
       </div>
 
-      <div className="bg-white rounded-3xl border border-indigo-100 shadow-sm p-6 sm:p-8">
-        <div className="flex flex-wrap gap-6 pb-6 mb-6 border-b border-indigo-50 text-xs text-slate-600">
+      <div className="bg-white rounded-3xl border border-teal-900/12 shadow-sm p-6 sm:p-8">
+        <div className="flex flex-wrap gap-6 pb-6 mb-6 border-b border-teal-900/5 text-xs text-slate-600">
           <div>
             <span className="text-slate-400">{t.profile.roleLabel}: </span>
-            <strong className="text-[#4338CA] uppercase">{user.role}</strong>
+            <strong className="text-[#0F6A6E] uppercase">{user.role}</strong>
           </div>
           <div>
             <span className="text-slate-400">{t.dashboard.currentLevel}: </span>
-            <strong className="text-[#0B1224]">{user.currentLevel}</strong>
+            <strong className="text-[#152428]">{user.currentLevel}</strong>
           </div>
           <div>
             <span className="text-slate-400">{t.profile.joinedLabel}: </span>
-            <strong className="text-[#0B1224]">
+            <strong className="text-[#152428]">
               {new Date(user.joinedAt).toLocaleDateString()}
             </strong>
           </div>
@@ -88,7 +88,7 @@ export function ProfilePage({ lang, user, onUpdateUser, onLangChange, onLogout }
 
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-[#0B1224] mb-1.5">
+            <label className="block text-sm font-medium text-[#152428] mb-1.5">
               {t.auth.fullName}
             </label>
             <input
@@ -96,11 +96,11 @@ export function ProfilePage({ lang, user, onUpdateUser, onLangChange, onLogout }
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+              className="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-[#0B1224] mb-1.5">
+            <label className="block text-sm font-medium text-[#152428] mb-1.5">
               {t.auth.email}
             </label>
             <input
@@ -111,7 +111,7 @@ export function ProfilePage({ lang, user, onUpdateUser, onLangChange, onLogout }
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-[#0B1224] mb-1.5">
+            <label className="block text-sm font-medium text-[#152428] mb-1.5">
               {t.profile.avatarUrl}
             </label>
             <input
@@ -119,28 +119,28 @@ export function ProfilePage({ lang, user, onUpdateUser, onLangChange, onLogout }
               value={avatarUrl}
               onChange={(e) => setAvatarUrl(e.target.value)}
               placeholder="https://..."
-              className="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+              className="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-[#0B1224] mb-1.5">
+            <label className="block text-sm font-medium text-[#152428] mb-1.5">
               {t.profile.bio}
             </label>
             <textarea
               rows={3}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              className="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+              className="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-[#0B1224] mb-1.5">
+            <label className="block text-sm font-medium text-[#152428] mb-1.5">
               {t.profile.preferredLang}
             </label>
             <select
               value={preferredLang}
               onChange={(e) => setPreferredLang(e.target.value as Lang)}
-              className="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none bg-white"
+              className="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none bg-white"
             >
               <option value="kg">Кыргызча (KG)</option>
               <option value="ru">Русский (RU)</option>

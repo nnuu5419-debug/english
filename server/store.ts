@@ -6,6 +6,7 @@ import type {
   CefrLevel,
   Certificate,
   Course,
+  Flashcard,
   Lang,
   Lesson,
   PublicUser,
@@ -36,6 +37,35 @@ export interface AdminClaimState {
   claimedAt?: string;
 }
 
+export interface CustomGoalItem {
+  id: string;
+  title: string;
+  target: number;
+  current: number;
+  date: string;
+}
+
+export interface StudyGoalRecord {
+  dailyTargetMinutes: number;
+  dailyTargetLessons?: number;
+  dailyTargetPronunciations?: number;
+  dailyLog: Record<string, number>;
+  pronunciationLog?: Record<string, number>;
+  customGoals?: CustomGoalItem[];
+}
+
+export interface SiteImages {
+  heroImageUrl: string;
+  aboutImageUrl: string;
+  aiImageUrl: string;
+}
+
+export const DEFAULT_SITE_IMAGES: SiteImages = {
+  heroImageUrl: '/src/assets/images/hero_fluentup_students_1797841373765.jpg',
+  aboutImageUrl: '/src/assets/images/about_campus_study_1797841374281.jpg',
+  aiImageUrl: '/src/assets/images/course_b1_intermediate_1797841373198.jpg',
+};
+
 export interface FluentUpDatabase {
   version: number;
   adminClaim: AdminClaimState;
@@ -48,6 +78,9 @@ export interface FluentUpDatabase {
   certificates: Certificate[];
   activities: ActivityItem[];
   contactMessages: ContactMessage[];
+  flashcards: Flashcard[];
+  studyGoals: Record<string, StudyGoalRecord>;
+  siteImages?: SiteImages;
 }
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -1192,6 +1225,9 @@ function createInitialDb(): FluentUpDatabase {
     certificates: [],
     activities: [],
     contactMessages: [],
+    flashcards: [],
+    studyGoals: {},
+    siteImages: { ...DEFAULT_SITE_IMAGES },
   };
 }
 
@@ -1207,6 +1243,17 @@ export function loadDb(): FluentUpDatabase {
       const raw = fs.readFileSync(DB_FILE, 'utf-8');
       const parsed = JSON.parse(raw) as FluentUpDatabase;
       if (parsed && Array.isArray(parsed.courses) && Array.isArray(parsed.lessons)) {
+        if (!Array.isArray(parsed.flashcards)) {
+          parsed.flashcards = [];
+        }
+        if (!parsed.studyGoals || typeof parsed.studyGoals !== 'object') {
+          parsed.studyGoals = {};
+        }
+        parsed.siteImages = {
+          heroImageUrl: parsed.siteImages?.heroImageUrl || DEFAULT_SITE_IMAGES.heroImageUrl,
+          aboutImageUrl: parsed.siteImages?.aboutImageUrl || DEFAULT_SITE_IMAGES.aboutImageUrl,
+          aiImageUrl: parsed.siteImages?.aiImageUrl || DEFAULT_SITE_IMAGES.aiImageUrl,
+        };
         cachedDb = parsed;
         return cachedDb;
       }
@@ -1222,6 +1269,17 @@ export function loadDb(): FluentUpDatabase {
 export async function hydrateDbFromSupabase(): Promise<void> {
   const remote = await fetchStateFromSupabase();
   if (remote) {
+    if (!Array.isArray(remote.flashcards)) {
+      remote.flashcards = [];
+    }
+    if (!remote.studyGoals || typeof remote.studyGoals !== 'object') {
+      remote.studyGoals = {};
+    }
+    remote.siteImages = {
+      heroImageUrl: remote.siteImages?.heroImageUrl || DEFAULT_SITE_IMAGES.heroImageUrl,
+      aboutImageUrl: remote.siteImages?.aboutImageUrl || DEFAULT_SITE_IMAGES.aboutImageUrl,
+      aiImageUrl: remote.siteImages?.aiImageUrl || DEFAULT_SITE_IMAGES.aiImageUrl,
+    };
     cachedDb = remote;
     try {
       if (!fs.existsSync(DATA_DIR)) {
@@ -1314,6 +1372,90 @@ export function computeUserProgress(db: FluentUpDatabase, userId: string) {
     ? Math.round(userResults.reduce((sum, r) => sum + r.score, 0) / userResults.length)
     : 0;
 
+  // Compute Daily Study Streak & Daily Goals
+  const goalRecord: StudyGoalRecord = db.studyGoals?.[userId] || {
+    dailyTargetMinutes: 20,
+    dailyTargetLessons: 1,
+    dailyTargetPronunciations: 3,
+    dailyLog: {},
+    pronunciationLog: {},
+    customGoals: [],
+  };
+  const dailyTargetMinutes = goalRecord.dailyTargetMinutes || 20;
+  const dailyTargetLessons = goalRecord.dailyTargetLessons || 1;
+  const dailyTargetPronunciations = goalRecord.dailyTargetPronunciations || 3;
+  const minutesByDate: Record<string, number> = { ...(goalRecord.dailyLog || {}) };
+
+  const toDateKey = (iso: string) => iso.slice(0, 10);
+  const bumpDate = (iso: string, mins: number) => {
+    const key = toDateKey(iso);
+    minutesByDate[key] = (minutesByDate[key] || 0) + mins;
+  };
+
+  for (const r of userResults) {
+    bumpDate(r.completedAt, 6);
+  }
+  for (const act of userActivities) {
+    if (act.type === 'video_watched') bumpDate(act.createdAt, 5);
+    else if (act.type === 'lesson_completed') bumpDate(act.createdAt, 4);
+  }
+  for (const fc of db.flashcards || []) {
+    if (fc.userId === userId) {
+      bumpDate(fc.createdAt, 1);
+    }
+  }
+
+  const today = new Date();
+  const fmt = (d: Date) => d.toISOString().slice(0, 10);
+  const todayKey = fmt(today);
+  const todayMinutes = Math.min(999, minutesByDate[todayKey] || 0);
+  const todayPronunciations = Math.min(999, goalRecord.pronunciationLog?.[todayKey] || 0);
+  const todayLessons = userActivities.filter(
+    (a) => a.type === 'lesson_completed' && toDateKey(a.createdAt) === todayKey
+  ).length;
+  const dailyChecklist = (goalRecord.customGoals || []).filter((g) => g.date === todayKey);
+
+  const weeklyDays: { date: string; minutes: number; active: boolean }[] = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today);
+    d.setUTCDate(today.getUTCDate() - i);
+    const key = fmt(d);
+    const mins = Math.min(999, minutesByDate[key] || 0);
+    weeklyDays.push({ date: key, minutes: mins, active: mins > 0 });
+  }
+
+  // Current consecutive streak (if today has no activity yet, allow streak starting yesterday)
+  let currentStreak = 0;
+  const startOffset = (minutesByDate[todayKey] || 0) > 0 ? 0 : 1;
+  for (let i = startOffset; i < 365; i++) {
+    const d = new Date(today);
+    d.setUTCDate(today.getUTCDate() - i);
+    if ((minutesByDate[fmt(d)] || 0) > 0) {
+      currentStreak += 1;
+    } else {
+      break;
+    }
+  }
+
+  // Longest historical streak
+  const activeDates = Object.keys(minutesByDate)
+    .filter((k) => (minutesByDate[k] || 0) > 0)
+    .sort();
+  let longestStreak = currentStreak;
+  let running = 0;
+  let prevTime: number | null = null;
+  for (const k of activeDates) {
+    const t = Date.parse(`${k}T00:00:00Z`);
+    if (Number.isNaN(t)) continue;
+    if (prevTime !== null && Math.round((t - prevTime) / 86400000) === 1) {
+      running += 1;
+    } else {
+      running = 1;
+    }
+    if (running > longestStreak) longestStreak = running;
+    prevTime = t;
+  }
+
   return {
     completedLessonIds,
     watchedVideoLessonIds,
@@ -1324,6 +1466,18 @@ export function computeUserProgress(db: FluentUpDatabase, userId: string) {
     overallPercent: totalLessons > 0 ? Math.round((totalCompleted / totalLessons) * 100) : 0,
     averageScore,
     currentLevel: user?.currentLevel || derivedLevel,
+    studyStreak: {
+      currentStreak,
+      longestStreak,
+      dailyTargetMinutes,
+      todayMinutes,
+      dailyTargetLessons,
+      todayLessons,
+      dailyTargetPronunciations,
+      todayPronunciations,
+      dailyChecklist,
+      weeklyDays,
+    },
   };
 }
 

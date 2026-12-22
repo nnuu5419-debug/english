@@ -14,6 +14,7 @@ export const UI_TEXT = {
       about: 'Биз жөнүндө',
       benefits: 'Артыкчылыктар',
       ai: 'AI жардамчы',
+      flashcards: 'Карточкалар',
       dashboard: 'Кабинет',
       certificates: 'Сертификаттар',
       contact: 'Байланыш',
@@ -27,7 +28,7 @@ export const UI_TEXT = {
       eyebrow: 'A1 деңгээлинен C1 деңгээлине чейин',
       title: 'Англис тилин заманбап жана ишенимдүү үйрөнүңүз',
       subtitle:
-        'FLUENTUP — нөлдөн баштап жогорку деңгээлге чейин видео сабактар, интерактивдүү тесттер, кыргызча-орусча-англисче AI жардамчы жана расмий PDF сертификаттар менен окутуучу платформа.',
+        'Easy English — нөлдөн баштап жогорку деңгээлге чейин видео сабактар, интерактивдүү тесттер, кыргызча-орусча-англисче AI жардамчы жана расмий PDF сертификаттар менен окутуучу платформа.',
       startBtn: 'Баштоо',
       viewCoursesBtn: 'Курстарды көрүү',
       metrics: [
@@ -43,7 +44,7 @@ export const UI_TEXT = {
       exploreLevel: 'Курска өтүү',
       lessonsUnit: 'сабак',
       hoursUnit: 'саат',
-      benefitsTitle: 'Эмне үчүн FLUENTUP?',
+      benefitsTitle: 'Эмне үчүн Easy English?',
       benefitsSubtitle: 'Чыныгы жыйынтыкка жеткирген системалуу окутуу ыкмасы.',
       benefits: [
         {
@@ -65,13 +66,13 @@ export const UI_TEXT = {
       ],
       aboutTitle: 'Билим берүүдөгү жаңы стандарт',
       aboutBody:
-        'FLUENTUP платформасы кыргызстандык жана эл аралык окуучулар үчүн түзүлгөн. Биз татаал эрежелерди жөнөкөй тилде түшүндүрүп, ар бир окуучунун реалдуу прогрессин көзөмөлдөөгө шарт түзөбүз.',
+        'Easy English платформасы кыргызстандык жана эл аралык окуучулар үчүн түзүлгөн. Биз татаал эрежелерди жөнөкөй тилде түшүндүрүп, ар бир окуучунун реалдуу прогрессин көзөмөлдөөгө шарт түзөбүз.',
       ctaTitle: 'Бүгүн биринчи сабагыңызды баштаңыз',
       ctaBody: 'Катталуу бир мүнөттөн аз убакыт алат. Автоматтык түрдө A1 деңгээли ачылат.',
       ctaBtn: 'Аккаунт түзүү',
     },
     auth: {
-      loginTitle: 'FLUENTUP аккаунтуна кирүү',
+      loginTitle: 'Easy English аккаунтуна кирүү',
       loginSubtitle: 'Сабактарыңызды жана прогрессиңизди улантуу үчүн кириңиз.',
       registerTitle: 'Жаңы окуучу катары катталуу',
       registerSubtitle: 'Катталгандан кийин автоматтык түрдө A1 деңгээлинен баштайсыз.',
@@ -187,7 +188,7 @@ export const UI_TEXT = {
     },
     certificates: {
       title: 'Сертификаттар',
-      subtitle: 'Деңгээлдин бардык сабактарын жана тесттерин бүтүргөндө расмий FLUENTUP сертификаты берилет.',
+      subtitle: 'Деңгээлдин бардык сабактарын жана тесттерин бүтүргөндө расмий Easy English сертификаты берилет.',
       downloadPdf: 'PDF форматында жүктөө',
       certNumber: 'Сертификат №',
       issuedDate: 'Берилген күнү',
@@ -248,7 +249,7 @@ export const UI_TEXT = {
       accessDenied: 'Бул бөлүмгө администратор же мугалим гана кире алат.',
     },
     about: {
-      title: 'FLUENTUP жөнүндө',
+      title: 'Easy English жөнүндө',
       subtitle: 'Англис тилин ар бир адамга түшүнүктүү, жеткиликтүү жана натыйжалуу кылуу — биздин негизги максатыбыз.',
       missionTitle: 'Биздин миссия',
       missionBody:
@@ -273,7 +274,7 @@ export const UI_TEXT = {
       hours: 'Дүйшөмбү – Жекшемби, 09:00 – 21:00',
     },
     footer: {
-      rights: '© 2026 FLUENTUP. Бардык укуктар корголгон.',
+      rights: '© 2026 Easy English. Бардык укуктар корголгон.',
       tagline: 'Англис тилин үйрөнүп, келечегиңизди куруңуз.',
     },
   },
@@ -285,6 +286,7 @@ export const UI_TEXT = {
       about: 'О нас',
       benefits: 'Преимущества',
       ai: 'AI помощник',
+      flashcards: 'Карточки',
       dashboard: 'Кабинет',
       certificates: 'Сертификаты',
       contact: 'Контакты',
@@ -298,7 +300,7 @@ export const UI_TEXT = {
       eyebrow: 'От уровня A1 до C1',
       title: 'Изучайте английский язык системно и уверенно',
       subtitle:
-        'FLUENTUP — онлайн-платформа от нуля до продвинутого уровня с видеоуроками, интерактивными тестами, AI-репетитором на KG/RU/EN и PDF-сертификатами.',
+        'Easy English — онлайн-платформа от нуля до продвинутого уровня с видеоуроками, интерактивными тестами, AI-репетитором на KG/RU/EN и PDF-сертификатами.',
       startBtn: 'Начать',
       viewCoursesBtn: 'Смотреть курсы',
       metrics: [
@@ -314,7 +316,7 @@ export const UI_TEXT = {
       exploreLevel: 'Открыть курс',
       lessonsUnit: 'урок.',
       hoursUnit: 'ч.',
-      benefitsTitle: 'Почему FLUENTUP?',
+      benefitsTitle: 'Почему Easy English?',
       benefitsSubtitle: 'Структурированный подход для реального прогресса.',
       benefits: [
         {
@@ -336,13 +338,13 @@ export const UI_TEXT = {
       ],
       aboutTitle: 'Современный стандарт обучения',
       aboutBody:
-        'Платформа FLUENTUP создана для учеников из Кыргызстана и всего мира. Мы объясняем сложные правила простым языком и помогаем отслеживать реальный результат.',
+        'Платформа Easy English создана для учеников из Кыргызстана и всего мира. Мы объясняем сложные правила простым языком и помогаем отслеживать реальный результат.',
       ctaTitle: 'Начните первый урок уже сегодня',
       ctaBody: 'Регистрация займёт меньше минуты. Уровень A1 откроется автоматически.',
       ctaBtn: 'Создать аккаунт',
     },
     auth: {
-      loginTitle: 'Вход в FLUENTUP',
+      loginTitle: 'Вход в Easy English',
       loginSubtitle: 'Войдите, чтобы продолжить обучение и сохранить прогресс.',
       registerTitle: 'Регистрация ученика',
       registerSubtitle: 'После регистрации вам автоматически откроется уровень A1.',
@@ -458,7 +460,7 @@ export const UI_TEXT = {
     },
     certificates: {
       title: 'Сертификаты',
-      subtitle: 'После завершения всех уроков и тестов уровня выдаётся официальный сертификат FLUENTUP.',
+      subtitle: 'После завершения всех уроков и тестов уровня выдаётся официальный сертификат Easy English.',
       downloadPdf: 'Скачать PDF',
       certNumber: 'Сертификат №',
       issuedDate: 'Дата выдачи',
@@ -519,7 +521,7 @@ export const UI_TEXT = {
       accessDenied: 'Доступ разрешён только администраторам и преподавателям.',
     },
     about: {
-      title: 'О платформе FLUENTUP',
+      title: 'О платформе Easy English',
       subtitle: 'Наша цель — сделать изучение английского доступным, понятным и результативным.',
       missionTitle: 'Наша миссия',
       missionBody:
@@ -544,7 +546,7 @@ export const UI_TEXT = {
       hours: 'Понедельник – Воскресенье, 09:00 – 21:00',
     },
     footer: {
-      rights: '© 2026 FLUENTUP. Все права защищены.',
+      rights: '© 2026 Easy English. Все права защищены.',
       tagline: 'Учите английский. Стройте своё будущее.',
     },
   },
@@ -556,6 +558,7 @@ export const UI_TEXT = {
       about: 'About',
       benefits: 'Benefits',
       ai: 'AI Tutor',
+      flashcards: 'Flashcards',
       dashboard: 'Dashboard',
       certificates: 'Certificates',
       contact: 'Contact',
@@ -569,7 +572,7 @@ export const UI_TEXT = {
       eyebrow: 'From Level A1 to C1',
       title: 'Learn English with clarity, structure, and confidence',
       subtitle:
-        'FLUENTUP takes learners from beginner to advanced with video lessons, interactive quizzes, a trilingual AI tutor (KG/RU/EN), and downloadable PDF certificates.',
+        'Easy English takes learners from beginner to advanced with video lessons, interactive quizzes, a trilingual AI tutor (KG/RU/EN), and downloadable PDF certificates.',
       startBtn: 'Get Started',
       viewCoursesBtn: 'Explore Courses',
       metrics: [
@@ -585,7 +588,7 @@ export const UI_TEXT = {
       exploreLevel: 'Open Course',
       lessonsUnit: 'lessons',
       hoursUnit: 'hrs',
-      benefitsTitle: 'Why Choose FLUENTUP?',
+      benefitsTitle: 'Why Choose Easy English?',
       benefitsSubtitle: 'A modern curriculum built around measurable progress.',
       benefits: [
         {
@@ -607,13 +610,13 @@ export const UI_TEXT = {
       ],
       aboutTitle: 'Built for Modern English Learners',
       aboutBody:
-        'FLUENTUP bridges Kyrgyz, Russian, and English so learners gain real speaking, reading, and writing skills while tracking every milestone.',
+        'Easy English bridges Kyrgyz, Russian, and English so learners gain real speaking, reading, and writing skills while tracking every milestone.',
       ctaTitle: 'Start your first English lesson today',
       ctaBody: 'Create your account in under a minute and begin at level A1 automatically.',
       ctaBtn: 'Create Free Account',
     },
     auth: {
-      loginTitle: 'Sign in to FLUENTUP',
+      loginTitle: 'Sign in to Easy English',
       loginSubtitle: 'Continue your lessons, quizzes, and saved progress.',
       registerTitle: 'Create your student account',
       registerSubtitle: 'New learners automatically begin at CEFR level A1.',
@@ -729,7 +732,7 @@ export const UI_TEXT = {
     },
     certificates: {
       title: 'Certificates',
-      subtitle: 'Earn an official downloadable FLUENTUP PDF certificate upon finishing all lessons in a level.',
+      subtitle: 'Earn an official downloadable Easy English PDF certificate upon finishing all lessons in a level.',
       downloadPdf: 'Download PDF',
       certNumber: 'Certificate No.',
       issuedDate: 'Issued On',
@@ -790,7 +793,7 @@ export const UI_TEXT = {
       accessDenied: 'Only administrators or teachers can access this panel.',
     },
     about: {
-      title: 'About FLUENTUP',
+      title: 'About Easy English',
       subtitle: 'Making structured, high-quality English learning accessible to every learner.',
       missionTitle: 'Our Mission',
       missionBody:
@@ -803,7 +806,7 @@ export const UI_TEXT = {
     },
     contact: {
       title: 'Contact Us',
-      subtitle: 'Questions or feedback? Send a message to the FLUENTUP team.',
+      subtitle: 'Questions or feedback? Send a message to the Easy English team.',
       name: 'Your Name',
       email: 'Email',
       subject: 'Subject',
@@ -815,7 +818,7 @@ export const UI_TEXT = {
       hours: 'Monday – Sunday, 09:00 – 21:00',
     },
     footer: {
-      rights: '© 2026 FLUENTUP. All rights reserved.',
+      rights: '© 2026 Easy English. All rights reserved.',
       tagline: 'Learn English. Build Your Future.',
     },
   },

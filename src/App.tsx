@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { CefrLevel, Course, Lang, Lesson, PageRoute, ProgressSnapshot, PublicUser } from './types';
+import type { CefrLevel, Course, Lang, Lesson, PageRoute, ProgressSnapshot, PublicUser, SiteImages } from './types';
 import { api, setAuthToken } from './api';
 import { firebaseSignOut } from './lib/firebase';
 import { AppFooter, AppHeader } from './components/Layout';
@@ -11,10 +11,12 @@ import { DashboardPage } from './pages/DashboardPage';
 import { CertificatesPage } from './pages/CertificatesPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { AiAssistantPage } from './pages/AiAssistantPage';
+import { FlashcardsPage } from './pages/FlashcardsPage';
 import { AdminPage } from './pages/AdminPage';
 import { AboutPage, ContactPage } from './pages/InfoPages';
 
 const LANG_KEY = 'fluentup_lang';
+const THEME_KEY = 'fluentup_theme';
 
 function readInitialLang(): Lang {
   try {
@@ -26,11 +28,24 @@ function readInitialLang(): Lang {
   return 'kg';
 }
 
+function readInitialTheme(): 'light' | 'dark' {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 'light';
+}
+
 export default function App() {
   const [lang, setLang] = useState<Lang>(readInitialLang);
+  const [theme, setTheme] = useState<'light' | 'dark'>(readInitialTheme);
   const [route, setRoute] = useState<PageRoute>('home');
   const [courses, setCourses] = useState<Course[]>([]);
   const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [siteImages, setSiteImages] = useState<SiteImages | undefined>(undefined);
+  const [pendingAiPrompt, setPendingAiPrompt] = useState('');
   const [selectedLevel, setSelectedLevel] = useState<CefrLevel | 'ALL'>('ALL');
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
   const [user, setUser] = useState<PublicUser | null>(null);
@@ -51,11 +66,30 @@ export default function App() {
     document.documentElement.lang = lang === 'kg' ? 'ky' : lang;
   }, [lang]);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
+
   const loadCatalog = useCallback(async () => {
     try {
       const res = await api.getCatalog();
       setCourses(res.courses);
       setLessons(res.lessons);
+      if (res.siteImages) setSiteImages(res.siteImages);
       setCatalogError('');
     } catch (err: unknown) {
       setCatalogError(err instanceof Error ? err.message : 'Unable to load courses.');
@@ -118,13 +152,15 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F6FD] text-[#0B1224]">
+    <div className="min-h-screen flex flex-col bg-[#F5F7F4] text-[#152428]">
       <AppHeader
         route={route}
         lang={lang}
+        theme={theme}
         user={user}
         onNavigate={navigate}
         onLangChange={handleLangChange}
+        onToggleTheme={handleToggleTheme}
         onLogout={handleLogout}
       />
 
@@ -142,9 +178,14 @@ export default function App() {
             lang={lang}
             courses={courses}
             lessons={lessons}
+            siteImages={siteImages}
             isAuthenticated={Boolean(user)}
             onNavigate={navigate}
             onOpenLevel={openLevel}
+            onOpenAiPrompt={(prompt) => {
+              setPendingAiPrompt(prompt);
+              navigate('ai');
+            }}
           />
         )}
 
@@ -167,6 +208,7 @@ export default function App() {
             onOpenLesson={openLesson}
             user={user}
             progress={progress}
+            onBack={() => navigate('home')}
           />
         )}
 
@@ -177,7 +219,10 @@ export default function App() {
             lang={lang}
             user={user}
             progress={progress}
-            onBack={() => navigate('courses')}
+            onBack={() => {
+              setSelectedLevel(activeLesson.level);
+              navigate('courses');
+            }}
             onOpenLesson={openLesson}
             onProgressUpdate={(p) => setProgress(p)}
             onRequireLogin={() => navigate('login')}
@@ -193,6 +238,7 @@ export default function App() {
               lessons={lessons}
               onNavigate={navigate}
               onOpenLesson={openLesson}
+              onProgressUpdate={(p) => setProgress(p)}
             />
           ) : (
             <AuthPage
@@ -230,21 +276,36 @@ export default function App() {
             />
           ))}
 
+        {route === 'flashcards' && (
+          <FlashcardsPage
+            lang={lang}
+            user={user}
+            lessons={lessons}
+            onNavigate={navigate}
+          />
+        )}
+
         {route === 'ai' && (
-          <AiAssistantPage lang={lang} defaultLevel={user?.currentLevel || 'A1'} />
+          <AiAssistantPage
+            lang={lang}
+            defaultLevel={user?.currentLevel || 'A1'}
+            initialPrompt={pendingAiPrompt}
+            onInitialPromptConsumed={() => setPendingAiPrompt('')}
+          />
         )}
 
         {route === 'admin' && (
           <AdminPage
             lang={lang}
             user={user}
+            siteImages={siteImages}
             onAuthSuccess={handleAuthSuccess}
             onCatalogRefresh={loadCatalog}
             onNavigate={navigate}
           />
         )}
 
-        {route === 'about' && <AboutPage lang={lang} />}
+        {route === 'about' && <AboutPage lang={lang} aboutImageUrl={siteImages?.aboutImageUrl} />}
         {route === 'contact' && <ContactPage lang={lang} />}
       </main>
 

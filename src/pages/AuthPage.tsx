@@ -81,17 +81,17 @@ export function AuthPage({ mode, lang, onSuccess, onNavigate }: AuthPageProps) {
     <div className="bg-aurora-hero bg-edu-grid relative overflow-hidden min-h-[calc(100vh-140px)] flex items-center py-12 lg:py-16">
       <div
         aria-hidden="true"
-        className="aurora-orb-1 absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#22D3EE]/20 blur-3xl pointer-events-none"
+        className="aurora-orb-1 absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#64CBBF]/20 blur-3xl pointer-events-none"
       />
       <div
         aria-hidden="true"
-        className="aurora-orb-2 absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-[#4F46E5]/20 blur-3xl pointer-events-none"
+        className="aurora-orb-2 absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-[#147A7E]/20 blur-3xl pointer-events-none"
       />
       <div className="relative w-full max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="max-w-md mx-auto bg-white/92 backdrop-blur-lg rounded-3xl border border-indigo-100 shadow-xl shadow-indigo-950/10 p-6 sm:p-8 animate-scale-in">
+        <div className="max-w-md mx-auto bg-white/92 backdrop-blur-lg rounded-3xl border border-teal-900/12 shadow-xl shadow-teal-950/10 p-6 sm:p-8 animate-scale-in">
           <div className="mb-6">
             <FluentUpLogo compact />
-            <h1 className="font-display font-bold text-2xl text-[#0B1224] mt-5">
+            <h1 className="font-display font-bold text-2xl text-[#152428] mt-5">
               {isRegister ? t.auth.registerTitle : t.auth.loginTitle}
             </h1>
             <p className="text-sm text-slate-600 mt-1">
@@ -109,7 +109,7 @@ export function AuthPage({ mode, lang, onSuccess, onNavigate }: AuthPageProps) {
             type="button"
             onClick={handleGoogleSignIn}
             disabled={googleBusy || loading}
-            className="w-full py-3 px-4 mb-5 inline-flex items-center justify-center gap-3 text-sm font-semibold text-[#0B1224] bg-white hover:bg-[#F5F7FF] disabled:opacity-60 border border-indigo-200 rounded-xl shadow-xs cursor-pointer btn-press"
+            className="w-full py-3 px-4 mb-5 inline-flex items-center justify-center gap-3 text-sm font-semibold text-[#152428] bg-white hover:bg-[#F3F6F4] disabled:opacity-60 border border-teal-700/22 rounded-xl shadow-xs cursor-pointer btn-press"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -142,7 +142,7 @@ export function AuthPage({ mode, lang, onSuccess, onNavigate }: AuthPageProps) {
           <form onSubmit={handleSubmit} className="space-y-4">
             {isRegister && (
               <div>
-                <label className="block text-sm font-medium text-[#0B1224] mb-1.5">
+                <label className="block text-sm font-medium text-[#152428] mb-1.5">
                   {t.auth.fullName}
                 </label>
                 <div className="relative">
@@ -152,7 +152,7 @@ export function AuthPage({ mode, lang, onSuccess, onNavigate }: AuthPageProps) {
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+                    className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
                     placeholder="Айбек Токтосунов"
                   />
                 </div>
@@ -160,7 +160,7 @@ export function AuthPage({ mode, lang, onSuccess, onNavigate }: AuthPageProps) {
             )}
 
             <div>
-              <label className="block text-sm font-medium text-[#0B1224] mb-1.5">
+              <label className="block text-sm font-medium text-[#152428] mb-1.5">
                 {t.auth.email}
               </label>
               <div className="relative">
@@ -170,14 +170,14 @@ export function AuthPage({ mode, lang, onSuccess, onNavigate }: AuthPageProps) {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+                  className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
                   placeholder="name@gmail.com"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-[#0B1224] mb-1.5">
+              <label className="block text-sm font-medium text-[#152428] mb-1.5">
                 {t.auth.password}
               </label>
               <div className="relative">
@@ -188,7 +188,7 @@ export function AuthPage({ mode, lang, onSuccess, onNavigate }: AuthPageProps) {
                   minLength={isRegister ? 6 : 1}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+                  className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
                   placeholder="••••••••"
                 />
               </div>
@@ -196,7 +196,7 @@ export function AuthPage({ mode, lang, onSuccess, onNavigate }: AuthPageProps) {
 
             {isRegister && (
               <div>
-                <label className="block text-sm font-medium text-[#0B1224] mb-1.5">
+                <label className="block text-sm font-medium text-[#152428] mb-1.5">
                   {t.auth.confirmPassword}
                 </label>
                 <div className="relative">
@@ -207,7 +207,7 @@ export function AuthPage({ mode, lang, onSuccess, onNavigate }: AuthPageProps) {
                     minLength={6}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+                    className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
                     placeholder="••••••••"
                   />
                 </div>
@@ -230,7 +230,7 @@ export function AuthPage({ mode, lang, onSuccess, onNavigate }: AuthPageProps) {
             <button
               type="button"
               onClick={() => onNavigate(isRegister ? 'login' : 'register')}
-              className="font-semibold text-[#4338CA] hover:text-[#0891B2] transition-colors cursor-pointer"
+              className="font-semibold text-[#0F6A6E] hover:text-[#2A9D8F] transition-colors cursor-pointer"
             >
               {isRegister ? t.nav.login : t.nav.register}
             </button>

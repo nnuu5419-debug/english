@@ -3,11 +3,16 @@ import {
   ArrowLeft,
   ArrowRight,
   Award,
+  BookmarkCheck,
+  BookmarkPlus,
   CheckCircle2,
   Maximize2,
+  Mic,
   Pause,
   Play,
   RotateCcw,
+  Sparkles,
+  Target,
   Volume2,
   VolumeX,
   XCircle,
@@ -15,6 +20,12 @@ import {
 import type { Certificate, Lang, Lesson, ProgressSnapshot, PublicUser, TestResult } from '../types';
 import { UI_TEXT, tLoc } from '../i18n';
 import { api } from '../api';
+import { PronunciationCoach } from '../components/PronunciationCoach';
+import {
+  isCelebrationMuted,
+  setCelebrationMuted,
+  triggerCelebration,
+} from '../utils/celebration';
 
 function getSafeEmbedUrl(raw: string): { kind: 'iframe' | 'video' | 'none'; src: string } {
   const urlStr = raw.trim();
@@ -100,6 +111,42 @@ export function LessonPage({
   const [quizResult, setQuizResult] = useState<TestResult | null>(null);
   const [earnedCert, setEarnedCert] = useState<Certificate | null>(null);
   const [quizError, setQuizError] = useState('');
+  const [savedVocabWords, setSavedVocabWords] = useState<Record<string, boolean>>({});
+  const [savingVocabWord, setSavingVocabWord] = useState<string | null>(null);
+  const [sfxMuted, setSfxMuted] = useState<boolean>(() => isCelebrationMuted());
+
+  const handleToggleSfx = () => {
+    setSfxMuted((prev) => {
+      const next = !prev;
+      setCelebrationMuted(next);
+      return next;
+    });
+  };
+
+  const handleSaveVocabCard = async (item: Lesson['vocabulary'][number]) => {
+    if (!user) {
+      onRequireLogin();
+      return;
+    }
+    const key = item.word.toLowerCase();
+    if (savedVocabWords[key] || savingVocabWord === key) return;
+    setSavingVocabWord(key);
+    try {
+      await api.createFlashcard({
+        word: item.word,
+        translation: tLoc(item.translation, lang),
+        phonetic: item.pronunciation || '',
+        exampleSentence: item.example || '',
+        level: lesson.level,
+        deckName: `${lesson.level} Lessons`,
+      });
+      setSavedVocabWords((prev) => ({ ...prev, [key]: true }));
+    } catch {
+      // leave unsaved so learner can retry
+    } finally {
+      setSavingVocabWord(null);
+    }
+  };
 
   // Reset states when lesson changes
   useEffect(() => {
@@ -228,10 +275,20 @@ export function LessonPage({
     setQuizError('');
     setSubmitting(true);
     try {
+      const prevLevelPct = progress?.levelProgress[lesson.level]?.percent ?? 0;
       const res = await api.submitQuiz(lesson.id, answers);
+      const nextLevelPct = res.progress.levelProgress[lesson.level]?.percent ?? 0;
       setQuizResult(res.result);
       setEarnedCert(res.issuedCertificate);
       onProgressUpdate(res.progress);
+
+      const justCompletedLevel =
+        Boolean(res.issuedCertificate) || (prevLevelPct < 100 && nextLevelPct === 100);
+      if (justCompletedLevel) {
+        triggerCelebration('level');
+      } else if (res.result.passed) {
+        triggerCelebration('quiz');
+      }
     } catch (err: unknown) {
       setQuizError(err instanceof Error ? err.message : 'Quiz submission failed');
     } finally {
@@ -244,24 +301,24 @@ export function LessonPage({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[#0B1224] mb-6 cursor-pointer"
+        className="btn-press inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-[#0F6A6E] bg-white hover:bg-[#EBF4F2] border border-teal-900/12 rounded-xl shadow-xs mb-6 cursor-pointer"
       >
-        <ArrowLeft className="w-4 h-4" />
+        <ArrowLeft className="w-4 h-4 shrink-0" />
         {t.lesson.backToCourses}
       </button>
 
       <header className="mb-8">
-        <div className="text-xs font-mono text-[#4338CA] font-semibold mb-2 tabular-nums">
+        <div className="text-xs font-mono text-[#0F6A6E] font-semibold mb-2 tabular-nums">
           {lesson.level} · {lesson.durationMinutes} min · {t.lesson.quizSubtitle}: {lesson.passScore}%
         </div>
-        <h1 className="font-display font-extrabold text-2xl sm:text-4xl text-[#0B1224] tracking-tight">
+        <h1 className="font-display font-extrabold text-2xl sm:text-4xl text-[#152428] tracking-tight">
           {tLoc(lesson.title, lang)}
         </h1>
         <p className="text-slate-600 mt-2 max-w-2xl">{tLoc(lesson.summary, lang)}</p>
       </header>
 
       {/* Section tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 bg-[#EEF2FF]/90 p-1.5 rounded-xl w-fit mb-8 border border-indigo-100">
+      <div className="flex flex-wrap items-center gap-1.5 bg-[#EBF4F2]/90 p-1.5 rounded-xl w-fit mb-8 border border-teal-900/12">
         {(
           [
             ['video', t.lesson.videoTab],
@@ -276,8 +333,8 @@ export function LessonPage({
             onClick={() => setTab(id)}
             className={`px-4 py-2 text-xs font-semibold rounded-lg transition-all duration-200 cursor-pointer whitespace-nowrap btn-press ${
               tab === id
-                ? 'bg-white text-[#4338CA] shadow-sm ring-1 ring-indigo-100'
-                : 'text-slate-600 hover:text-[#0B1224] hover:bg-white/60'
+                ? 'bg-white text-[#0F6A6E] shadow-sm ring-1 ring-teal-100'
+                : 'text-slate-600 hover:text-[#152428] hover:bg-white/60'
             }`}
           >
             {label}
@@ -290,7 +347,7 @@ export function LessonPage({
         <div key="video" className="space-y-6 animate-fade-up">
           <div
             ref={playerRef}
-            className="bg-[#060B18] rounded-3xl overflow-hidden shadow-xl shadow-indigo-950/20 border border-indigo-950/60"
+            className="bg-[#0D191C] rounded-3xl overflow-hidden shadow-xl shadow-teal-950/20 border border-teal-950/60"
           >
             {videoSource.kind === 'iframe' ? (
               <div className="aspect-video">
@@ -313,9 +370,9 @@ export function LessonPage({
             ) : (
               <div>
                 <div className="aspect-video p-6 sm:p-12 flex flex-col justify-between bg-midnight-aurora text-white">
-                  <div className="flex items-center justify-between text-xs font-mono text-[#22D3EE]">
+                  <div className="flex items-center justify-between text-xs font-mono text-[#64CBBF]">
                     <span>
-                      FLUENTUP · {slides[slideIdx].label} / 0{slides.length}
+                      Easy English · {slides[slideIdx].label} / 0{slides.length}
                     </span>
                     <span>{slides[slideIdx].accent}</span>
                   </div>
@@ -329,13 +386,13 @@ export function LessonPage({
                   </div>
                   <div className="h-1.5 bg-white/15 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-gradient-to-r from-[#4F46E5] via-[#2563EB] to-[#22D3EE] rounded-full transition-all duration-500 ease-out"
+                      className="h-full bg-gradient-to-r from-[#147A7E] via-[#1E7580] to-[#64CBBF] rounded-full transition-all duration-500 ease-out"
                       style={{ width: `${((slideIdx + 1) / slides.length) * 100}%` }}
                     />
                   </div>
                 </div>
 
-                <div className="px-4 sm:px-6 py-3 bg-[#0B1224] border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+                <div className="px-4 sm:px-6 py-3 bg-[#152428] border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -401,7 +458,7 @@ export function LessonPage({
                 className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer btn-press ${
                   isWatched
                     ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                    : 'bg-[#EEF2FF] text-[#4338CA] hover:bg-indigo-100'
+                    : 'bg-[#EBF4F2] text-[#0F6A6E] hover:bg-teal-100/75'
                 }`}
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
@@ -424,17 +481,17 @@ export function LessonPage({
       {tab === 'theory' && (
         <div key="theory" className="space-y-6 animate-fade-up">
           <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-xs">
-            <h2 className="font-display font-bold text-xl text-[#0B1224] mb-3">
+            <h2 className="font-display font-bold text-xl text-[#152428] mb-3">
               {tLoc(lesson.title, lang)}
             </h2>
             <p className="text-slate-700 leading-relaxed">{tLoc(lesson.explanation, lang)}</p>
           </div>
 
-          <div className="bg-ice-mesh rounded-2xl border border-indigo-200/70 p-6 sm:p-8">
-            <div className="text-xs font-mono text-[#4338CA] font-semibold mb-1">
+          <div className="bg-ice-mesh rounded-2xl border border-teal-700/16 p-6 sm:p-8">
+            <div className="text-xs font-mono text-[#0F6A6E] font-semibold mb-1">
               {t.lesson.grammarTitle}
             </div>
-            <h3 className="font-display font-bold text-lg text-[#0B1224] mb-2">
+            <h3 className="font-display font-bold text-lg text-[#152428] mb-2">
               {tLoc(lesson.grammarTitle, lang)}
             </h3>
             <p className="text-slate-700 leading-relaxed">{tLoc(lesson.grammarRule, lang)}</p>
@@ -442,7 +499,7 @@ export function LessonPage({
 
           <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs">
             <div className="px-6 py-4 border-b border-slate-100">
-              <h3 className="font-display font-bold text-lg text-[#0B1224]">
+              <h3 className="font-display font-bold text-lg text-[#152428]">
                 {t.lesson.vocabTitle}
               </h3>
             </div>
@@ -454,7 +511,7 @@ export function LessonPage({
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-[#0B1224]">{item.word}</span>
+                      <span className="font-semibold text-[#152428]">{item.word}</span>
                       {item.pronunciation && (
                         <span className="text-xs font-mono text-slate-500">
                           {item.pronunciation}
@@ -463,7 +520,7 @@ export function LessonPage({
                       <button
                         type="button"
                         onClick={() => speakText(item.word)}
-                        className="p-1 text-[#4338CA] hover:bg-[#EEF2FF] rounded cursor-pointer"
+                        className="p-1 text-[#0F6A6E] hover:bg-[#EBF4F2] rounded cursor-pointer"
                         aria-label={`Pronounce ${item.word}`}
                       >
                         <Volume2 className="w-3.5 h-3.5" />
@@ -471,8 +528,34 @@ export function LessonPage({
                     </div>
                     <p className="text-xs text-slate-500 mt-0.5 italic">{item.example}</p>
                   </div>
-                  <div className="text-sm font-medium text-[#4338CA]">
-                    {tLoc(item.translation, lang)}
+                  <div className="flex items-center gap-3">
+                    <div className="text-sm font-medium text-[#0F6A6E]">
+                      {tLoc(item.translation, lang)}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={savingVocabWord === item.word.toLowerCase()}
+                      onClick={() => handleSaveVocabCard(item)}
+                      className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                        savedVocabWords[item.word.toLowerCase()]
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'text-slate-400 hover:text-[#0F6A6E] hover:bg-[#EBF4F2]'
+                      }`}
+                      title={
+                        lang === 'kg'
+                          ? 'Карточкага кошуу'
+                          : lang === 'ru'
+                          ? 'В карточки'
+                          : 'Save to flashcards'
+                      }
+                      aria-label={`Save ${item.word} to flashcards`}
+                    >
+                      {savedVocabWords[item.word.toLowerCase()] ? (
+                        <BookmarkCheck className="w-4 h-4" />
+                      ) : (
+                        <BookmarkPlus className="w-4 h-4" />
+                      )}
+                    </button>
                   </div>
                 </div>
               ))}
@@ -480,7 +563,7 @@ export function LessonPage({
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-xs">
-            <h3 className="font-display font-bold text-lg text-[#0B1224] mb-4">
+            <h3 className="font-display font-bold text-lg text-[#152428] mb-4">
               {t.lesson.examplesTitle}
             </h3>
             <div className="space-y-4">
@@ -490,13 +573,13 @@ export function LessonPage({
                   className="pb-4 border-b border-slate-100 last:border-0 last:pb-0 flex items-start justify-between gap-4"
                 >
                   <div>
-                    <p className="font-medium text-[#0B1224]">{ex.en}</p>
+                    <p className="font-medium text-[#152428]">{ex.en}</p>
                     <p className="text-sm text-slate-600 mt-0.5">{tLoc(ex.translation, lang)}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => speakText(ex.en)}
-                    className="p-2 text-[#4338CA] hover:bg-[#EEF2FF] rounded-lg shrink-0 cursor-pointer"
+                    className="p-2 text-[#0F6A6E] hover:bg-[#EBF4F2] rounded-lg shrink-0 cursor-pointer"
                     aria-label="Listen example"
                   >
                     <Volume2 className="w-4 h-4" />
@@ -521,8 +604,126 @@ export function LessonPage({
 
       {/* PRACTICE TAB */}
       {tab === 'practice' && (
-        <div key="practice" className="space-y-5 animate-fade-up">
-          {lesson.practiceTasks.map((task, idx) => {
+        <div key="practice" className="space-y-6 animate-fade-up">
+          {/* Compact Daily Goals Strip */}
+          {progress?.studyStreak ? (
+            <div className="rounded-2xl bg-[#EBF4F2]/80 border border-teal-700/18 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-[#0F6A6E]">
+                  <Target className="w-3.5 h-3.5" />
+                  {lang === 'kg'
+                    ? 'БҮГҮНКҮ КҮНҮМДҮК МАКСАТТАР'
+                    : lang === 'ru'
+                    ? 'ЕЖЕДНЕВНЫЕ ЦЕЛИ НА СЕГОДНЯ'
+                    : 'TODAY’S DAILY GOALS'}
+                </div>
+                <span className="text-[11px] font-mono text-slate-600 tabular-nums">
+                  {progress.studyStreak.currentStreak}{' '}
+                  {lang === 'kg' ? 'күн серия' : lang === 'ru' ? 'дн. серия' : 'day streak'}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {[
+                  {
+                    label:
+                      lang === 'kg'
+                        ? 'Айтылыш текшерүү'
+                        : lang === 'ru'
+                        ? 'Проверки произношения'
+                        : 'Pronunciation checks',
+                    cur: progress.studyStreak.todayPronunciations || 0,
+                    target: progress.studyStreak.dailyTargetPronunciations || 3,
+                    icon: Mic,
+                  },
+                  {
+                    label:
+                      lang === 'kg'
+                        ? 'Машыгуу мүнөтү'
+                        : lang === 'ru'
+                        ? 'Минуты практики'
+                        : 'Practice minutes',
+                    cur: progress.studyStreak.todayMinutes || 0,
+                    target: progress.studyStreak.dailyTargetMinutes || 20,
+                    icon: Target,
+                  },
+                  {
+                    label:
+                      lang === 'kg'
+                        ? 'Бүткөн сабактар'
+                        : lang === 'ru'
+                        ? 'Пройдено уроков'
+                        : 'Lessons completed',
+                    cur: progress.studyStreak.todayLessons || 0,
+                    target: progress.studyStreak.dailyTargetLessons || 1,
+                    icon: CheckCircle2,
+                  },
+                ].map((g) => {
+                  const pct = Math.min(100, Math.round((g.cur / Math.max(1, g.target)) * 100));
+                  const done = g.cur >= g.target;
+                  const Icon = g.icon;
+                  return (
+                    <div
+                      key={g.label}
+                      className="rounded-xl bg-white border border-teal-900/10 p-3 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-[#152428] truncate">
+                          <Icon className={`w-3.5 h-3.5 shrink-0 ${done ? 'text-emerald-600' : 'text-[#0F6A6E]'}`} />
+                          <span className="truncate">{g.label}</span>
+                        </span>
+                        <span
+                          className={`font-mono font-bold tabular-nums shrink-0 ${
+                            done ? 'text-emerald-700' : 'text-[#0F6A6E]'
+                          }`}
+                        >
+                          {g.cur}/{g.target}
+                        </span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-[#EBF4F2] overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            done
+                              ? 'bg-emerald-500'
+                              : 'bg-gradient-to-r from-[#0F6A6E] to-[#2A9D8F]'
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-2xl bg-[#EBF4F2]/75 border border-teal-700/16 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs sm:text-sm text-[#152428] inline-flex items-center gap-2">
+                <Target className="w-4 h-4 text-[#0F6A6E] shrink-0" />
+                {lang === 'kg'
+                  ? 'Күнүмдүк максаттарды жана үн машыгуу жыйынтыктарын сактоо үчүн кириңиз.'
+                  : lang === 'ru'
+                  ? 'Войдите, чтобы сохранять ежедневные цели и прогресс произношения.'
+                  : 'Sign in to track daily goals and save your pronunciation progress.'}
+              </span>
+              <button
+                type="button"
+                onClick={onRequireLogin}
+                className="btn-aurora px-3.5 py-1.5 text-xs font-semibold text-white rounded-lg cursor-pointer shrink-0"
+              >
+                {t.nav.login}
+              </button>
+            </div>
+          )}
+
+          {/* AI Voice Pronunciation Coach */}
+          <PronunciationCoach
+            lesson={lesson}
+            lang={lang}
+            onProgressUpdate={onProgressUpdate}
+          />
+
+          {/* Written Practice Exercises */}
+          <div className="space-y-4">
+            {lesson.practiceTasks.map((task, idx) => {
             const val = practiceInputs[task.id] || '';
             const fb = practiceFeedback[task.id];
             return (
@@ -533,14 +734,14 @@ export function LessonPage({
                 <div className="text-xs font-mono text-slate-500">
                   {t.lesson.practiceTitle} · {idx + 1}
                 </div>
-                <p className="font-medium text-[#0B1224]">{tLoc(task.prompt, lang)}</p>
+                <p className="font-medium text-[#152428]">{tLoc(task.prompt, lang)}</p>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <input
                     type="text"
                     value={val}
                     onChange={(e) => setPracticeInputs({ ...practiceInputs, [task.id]: e.target.value })}
                     placeholder={t.lesson.fillPlaceholder}
-                    className="flex-1 px-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#4338CA] focus:ring-2 focus:ring-indigo-100 focus:outline-none"
+                    className="flex-1 px-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#0F6A6E] focus:ring-2 focus:ring-teal-100 focus:outline-none"
                   />
                   <button
                     type="button"
@@ -564,7 +765,7 @@ export function LessonPage({
                   </button>
                 </div>
                 {showHints[task.id] && (
-                  <p className="text-xs text-[#4338CA]">{tLoc(task.hint, lang)}</p>
+                  <p className="text-xs text-[#0F6A6E]">{tLoc(task.hint, lang)}</p>
                 )}
                 {fb === 'ok' && (
                   <p className="text-sm font-medium text-emerald-700 inline-flex items-center gap-1.5">
@@ -580,7 +781,8 @@ export function LessonPage({
                 )}
               </div>
             );
-          })}
+            })}
+          </div>
 
           <div className="flex justify-end">
             <button
@@ -599,8 +801,8 @@ export function LessonPage({
       {tab === 'quiz' && (
         <div key="quiz" className="space-y-6 animate-fade-up">
           {!user && (
-            <div className="p-4 rounded-xl bg-[#EEF2FF] border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <span className="text-sm text-[#0B1224]">{t.lesson.loginToSave}</span>
+            <div className="p-4 rounded-xl bg-[#EBF4F2] border border-teal-700/22 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span className="text-sm text-[#152428]">{t.lesson.loginToSave}</span>
               <button
                 type="button"
                 onClick={onRequireLogin}
@@ -614,16 +816,67 @@ export function LessonPage({
           {quizResult ? (
             <div className="space-y-6 animate-scale-in">
               {earnedCert && (
-                <div className="p-5 rounded-2xl bg-midnight-aurora text-white flex items-center gap-3 shadow-lg">
-                  <Award className="w-6 h-6 text-[#22D3EE] shrink-0" />
-                  <span className="text-sm font-semibold">{t.lesson.certEarnedBanner}</span>
+                <div className="p-5 rounded-2xl bg-midnight-aurora text-white flex flex-wrap items-center justify-between gap-3 shadow-lg border border-teal-300/25">
+                  <div className="flex items-center gap-3">
+                    <Award className="w-6 h-6 text-[#64CBBF] shrink-0" />
+                    <span className="text-sm font-semibold">{t.lesson.certEarnedBanner}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => triggerCelebration('level')}
+                    className="btn-press inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#152428] bg-[#64CBBF] hover:bg-teal-200 rounded-lg cursor-pointer shrink-0"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    {lang === 'kg' ? 'Куттуктоо' : lang === 'ru' ? 'Салют' : 'Celebrate'}
+                  </button>
                 </div>
               )}
 
               <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
-                <h2 className="font-display font-bold text-2xl text-[#0B1224] mb-2">
-                  {t.lesson.resultsTitle}
-                </h2>
+                <div className="flex flex-wrap items-start justify-between gap-3 mb-2">
+                  <h2 className="font-display font-bold text-2xl text-[#152428]">
+                    {t.lesson.resultsTitle}
+                  </h2>
+                  <div className="flex items-center gap-2">
+                    {quizResult.passed && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          triggerCelebration(earnedCert ? 'level' : 'quiz')
+                        }
+                        className="btn-press inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0F6A6E] bg-[#EBF4F2] hover:bg-teal-100/75 rounded-lg cursor-pointer"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        {lang === 'kg' ? 'Конфетти' : lang === 'ru' ? 'Конфетти' : 'Replay'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleToggleSfx}
+                      className="btn-press p-1.5 rounded-lg text-slate-500 hover:text-[#0F6A6E] hover:bg-[#EBF4F2] cursor-pointer"
+                      title={
+                        sfxMuted
+                          ? lang === 'kg'
+                            ? 'Үндү күйгүзүү'
+                            : lang === 'ru'
+                            ? 'Включить звук'
+                            : 'Unmute celebration sound'
+                          : lang === 'kg'
+                          ? 'Үндү өчүрүү'
+                          : lang === 'ru'
+                          ? 'Выключить звук'
+                          : 'Mute celebration sound'
+                      }
+                      aria-label={sfxMuted ? 'Unmute sound effects' : 'Mute sound effects'}
+                    >
+                      {sfxMuted ? (
+                        <VolumeX className="w-4 h-4" />
+                      ) : (
+                        <Volume2 className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
                 <p className={`text-sm font-medium mb-6 ${quizResult.passed ? 'text-emerald-700' : 'text-amber-700'}`}>
                   {quizResult.passed ? t.lesson.passedMsg : t.lesson.failedMsg}
                 </p>
@@ -642,7 +895,7 @@ export function LessonPage({
                     <div className="text-xs text-slate-600 mt-1">{t.lesson.wrongCount}</div>
                   </div>
                   <div>
-                    <div className="font-mono text-3xl font-bold text-[#4338CA] tabular-nums">
+                    <div className="font-mono text-3xl font-bold text-[#0F6A6E] tabular-nums">
                       {quizResult.score}%
                     </div>
                     <div className="text-xs text-slate-600 mt-1">{t.lesson.totalScore}</div>
@@ -660,7 +913,7 @@ export function LessonPage({
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2 mb-1">
-                        <span className="text-sm font-semibold text-[#0B1224]">
+                        <span className="text-sm font-semibold text-[#152428]">
                           {i + 1}. {tLoc(d.prompt, lang)}
                         </span>
                         {d.isCorrect ? (
@@ -693,7 +946,7 @@ export function LessonPage({
                       setAnswers({});
                       setWordOrders({});
                     }}
-                    className="px-5 py-2.5 text-sm font-semibold text-[#0B1224] bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+                    className="px-5 py-2.5 text-sm font-semibold text-[#152428] bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
                   >
                     {t.lesson.retakeQuiz}
                   </button>
@@ -726,7 +979,7 @@ export function LessonPage({
                   <div className="text-xs font-mono text-slate-500 mb-2">
                     {idx + 1} / {lesson.quiz.length} · {t.lesson.qTypeLabels[q.type]}
                   </div>
-                  <h3 className="font-display font-semibold text-base text-[#0B1224] mb-4">
+                  <h3 className="font-display font-semibold text-base text-[#152428] mb-4">
                     {tLoc(q.prompt, lang)}
                   </h3>
 
@@ -736,19 +989,19 @@ export function LessonPage({
                       value={answers[q.id] || ''}
                       onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
                       placeholder={t.lesson.fillPlaceholder}
-                      className="w-full max-w-md px-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#4338CA] focus:ring-2 focus:ring-indigo-100 focus:outline-none"
+                      className="w-full max-w-md px-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#0F6A6E] focus:ring-2 focus:ring-teal-100 focus:outline-none"
                     />
                   ) : q.type === 'word_order' && q.words ? (
                     <div className="space-y-3">
                       <p className="text-xs text-slate-500">{t.lesson.wordOrderHint}</p>
-                      <div className="min-h-[48px] p-3 rounded-xl bg-[#F4F6FD] border border-dashed border-indigo-200 flex flex-wrap gap-2 items-center">
+                      <div className="min-h-[48px] p-3 rounded-xl bg-[#F5F7F4] border border-dashed border-teal-700/22 flex flex-wrap gap-2 items-center">
                         {(wordOrders[q.id] || []).length === 0 ? (
                           <span className="text-xs text-slate-400">...</span>
                         ) : (
                           (wordOrders[q.id] || []).map((k) => (
                             <span
                               key={k}
-                              className="px-3 py-1.5 text-sm font-medium bg-gradient-to-r from-[#4338CA] to-[#2563EB] text-white rounded-lg"
+                              className="px-3 py-1.5 text-sm font-medium bg-gradient-to-r from-[#0F6A6E] to-[#1E7580] text-white rounded-lg"
                             >
                               {k.split('::')[0]}
                             </span>
@@ -768,7 +1021,7 @@ export function LessonPage({
                               className={`px-3.5 py-2 text-sm font-medium rounded-lg border transition-all duration-150 btn-press ${
                                 used
                                   ? 'bg-slate-100 text-slate-300 border-slate-200 cursor-default'
-                                  : 'bg-white text-[#0B1224] border-slate-300 hover:border-[#4338CA] hover:bg-[#EEF2FF] cursor-pointer'
+                                  : 'bg-white text-[#152428] border-slate-300 hover:border-[#0F6A6E] hover:bg-[#EBF4F2] cursor-pointer'
                               }`}
                             >
                               {w}
@@ -778,7 +1031,7 @@ export function LessonPage({
                         <button
                           type="button"
                           onClick={() => handleResetWords(q.id)}
-                          className="px-3 py-2 text-xs font-medium text-slate-600 hover:text-[#0B1224] cursor-pointer btn-press"
+                          className="px-3 py-2 text-xs font-medium text-slate-600 hover:text-[#152428] cursor-pointer btn-press"
                         >
                           {t.lesson.resetWords}
                         </button>
@@ -795,8 +1048,8 @@ export function LessonPage({
                             onClick={() => setAnswers({ ...answers, [q.id]: opt })}
                             className={`p-3.5 text-left text-sm font-medium rounded-xl border transition-all duration-150 cursor-pointer btn-press ${
                               selected
-                                ? 'bg-[#EEF2FF] border-[#4338CA] text-[#4338CA] shadow-xs ring-1 ring-[#4338CA]/20'
-                                : 'bg-white border-slate-200 text-[#0B1224] hover:border-indigo-300 hover:bg-[#F5F7FF]'
+                                ? 'bg-[#EBF4F2] border-[#0F6A6E] text-[#0F6A6E] shadow-xs ring-1 ring-[#0F6A6E]/20'
+                                : 'bg-white border-slate-200 text-[#152428] hover:border-teal-600/35 hover:bg-[#F3F6F4]'
                             }`}
                           >
                             {opt}

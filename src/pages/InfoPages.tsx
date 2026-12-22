@@ -5,34 +5,34 @@ import { UI_TEXT } from '../i18n';
 import { api } from '../api';
 import { ResilientImage } from '../components/Brand';
 
-export function AboutPage({ lang }: { lang: Lang }) {
+export function AboutPage({ lang, aboutImageUrl }: { lang: Lang; aboutImageUrl?: string }) {
   const t = UI_TEXT[lang];
   const icons = [Award, ShieldCheck, Sparkles];
   return (
     <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 animate-fade-up">
       <div className="max-w-2xl mb-10">
-        <h1 className="font-display font-bold text-3xl sm:text-4xl text-[#0B1224] tracking-tight">
+        <h1 className="font-display font-bold text-3xl sm:text-4xl text-[#152428] tracking-tight">
           {t.about.title}
         </h1>
         <p className="text-slate-600 mt-3 text-lg leading-relaxed">{t.about.subtitle}</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch mb-16">
-        <div className="lg:col-span-6 rounded-3xl overflow-hidden shadow-lg shadow-indigo-950/10 bg-[#EEF2FF] min-h-[280px] ring-1 ring-indigo-100">
+        <div className="lg:col-span-6 rounded-3xl overflow-hidden shadow-lg shadow-teal-950/10 bg-[#EBF4F2] min-h-[280px] ring-1 ring-teal-100">
           <ResilientImage
-            src="/src/assets/images/about_campus_study_1797841374281.jpg"
-            alt="FLUENTUP learning space"
-            fallbackTitle="FLUENTUP"
+            src={aboutImageUrl || '/src/assets/images/about_campus_study_1797841374281.jpg'}
+            alt="Easy English learning space"
+            fallbackTitle="Easy English"
             className="w-full h-full object-cover"
           />
         </div>
-        <div className="lg:col-span-6 bg-white rounded-3xl border border-indigo-100 p-8 flex flex-col justify-center shadow-xs">
-          <h2 className="font-display font-bold text-2xl text-[#0B1224] mb-3">
+        <div className="lg:col-span-6 bg-white rounded-3xl border border-teal-900/12 p-8 flex flex-col justify-center shadow-xs">
+          <h2 className="font-display font-bold text-2xl text-[#152428] mb-3">
             {t.about.missionTitle}
           </h2>
           <p className="text-slate-600 leading-relaxed mb-6">{t.about.missionBody}</p>
-          <p className="text-xs font-mono text-[#4338CA] font-semibold">
-            FLUENTUP · {t.brandSlogan}
+          <p className="text-xs font-mono text-[#0F6A6E] font-semibold">
+            Easy English · {t.brandSlogan}
           </p>
         </div>
       </div>
@@ -43,12 +43,12 @@ export function AboutPage({ lang }: { lang: Lang }) {
           return (
             <div
               key={i}
-              className={`group card-lift bg-white rounded-3xl border border-indigo-100 p-6 shadow-xs animate-fade-up stagger-${i + 1}`}
+              className={`group card-lift bg-white rounded-3xl border border-teal-900/12 p-6 shadow-xs animate-fade-up stagger-${i + 1}`}
             >
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#EEF2FF] to-[#CFFAFE] text-[#4338CA] flex items-center justify-center mb-4 transition-all duration-300 group-hover:from-[#4338CA] group-hover:to-[#06B6D4] group-hover:text-white">
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#EBF4F2] to-[#CFFAFE] text-[#0F6A6E] flex items-center justify-center mb-4 transition-all duration-300 group-hover:from-[#0F6A6E] group-hover:to-[#2A9D8F] group-hover:text-white">
                 <Icon className="w-5 h-5" />
               </div>
-              <h3 className="font-display font-bold text-lg text-[#0B1224] mb-2">{p.title}</h3>
+              <h3 className="font-display font-bold text-lg text-[#152428] mb-2">{p.title}</h3>
               <p className="text-sm text-slate-600 leading-relaxed">{p.desc}</p>
             </div>
           );
@@ -89,14 +89,14 @@ export function ContactPage({ lang }: { lang: Lang }) {
   return (
     <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 animate-fade-up">
       <div className="max-w-2xl mb-10">
-        <h1 className="font-display font-bold text-3xl sm:text-4xl text-[#0B1224] tracking-tight">
+        <h1 className="font-display font-bold text-3xl sm:text-4xl text-[#152428] tracking-tight">
           {t.contact.title}
         </h1>
         <p className="text-slate-600 mt-2">{t.contact.subtitle}</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <div className="lg:col-span-7 bg-white rounded-3xl border border-indigo-100 p-6 sm:p-8 shadow-xs">
+        <div className="lg:col-span-7 bg-white rounded-3xl border border-teal-900/12 p-6 sm:p-8 shadow-xs">
           {sent && (
             <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center gap-2 animate-pop-in">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -111,7 +111,7 @@ export function ContactPage({ lang }: { lang: Lang }) {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-[#0B1224] mb-1.5">
+                <label className="block text-sm font-medium text-[#152428] mb-1.5">
                   {t.contact.name}
                 </label>
                 <input
@@ -119,11 +119,11 @@ export function ContactPage({ lang }: { lang: Lang }) {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#0B1224] mb-1.5">
+                <label className="block text-sm font-medium text-[#152428] mb-1.5">
                   {t.contact.email}
                 </label>
                 <input
@@ -131,12 +131,12 @@ export function ContactPage({ lang }: { lang: Lang }) {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
                 />
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-[#0B1224] mb-1.5">
+              <label className="block text-sm font-medium text-[#152428] mb-1.5">
                 {t.contact.subject}
               </label>
               <input
@@ -144,11 +144,11 @@ export function ContactPage({ lang }: { lang: Lang }) {
                 required
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+                className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-[#0B1224] mb-1.5">
+              <label className="block text-sm font-medium text-[#152428] mb-1.5">
                 {t.contact.message}
               </label>
               <textarea
@@ -156,7 +156,7 @@ export function ContactPage({ lang }: { lang: Lang }) {
                 required
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none resize-y"
+                className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none resize-y"
               />
             </div>
             <button
@@ -174,15 +174,15 @@ export function ContactPage({ lang }: { lang: Lang }) {
             <h2 className="font-display font-bold text-xl mb-6">{t.contact.infoTitle}</h2>
             <div className="space-y-5 text-sm text-slate-200">
               <div className="flex items-start gap-3">
-                <MapPin className="w-4 h-4 text-[#22D3EE] mt-0.5 shrink-0" />
+                <MapPin className="w-4 h-4 text-[#64CBBF] mt-0.5 shrink-0" />
                 <span>{t.contact.city}</span>
               </div>
               <div className="flex items-start gap-3">
-                <Mail className="w-4 h-4 text-[#22D3EE] mt-0.5 shrink-0" />
-                <span>support@fluentup.academy</span>
+                <Mail className="w-4 h-4 text-[#64CBBF] mt-0.5 shrink-0" />
+                <span>support@easyenglish.academy</span>
               </div>
               <div className="flex items-start gap-3">
-                <Clock className="w-4 h-4 text-[#22D3EE] mt-0.5 shrink-0" />
+                <Clock className="w-4 h-4 text-[#64CBBF] mt-0.5 shrink-0" />
                 <span>{t.contact.hours}</span>
               </div>
             </div>

@@ -332,11 +332,11 @@ export function AdminLessonEditor({
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-white rounded-2xl border border-indigo-100 p-6 sm:p-8 shadow-lg shadow-indigo-950/5 space-y-6 animate-scale-in"
+      className="bg-white rounded-2xl border border-teal-900/12 p-6 sm:p-8 shadow-lg shadow-teal-950/5 space-y-6 animate-scale-in"
     >
       <div className="flex items-center justify-between pb-4 border-b border-slate-100">
         <div>
-          <h2 className="font-display font-bold text-xl text-[#0B1224]">
+          <h2 className="font-display font-bold text-xl text-[#152428]">
             {editingLessonId ? t.admin.editLesson : t.admin.addLesson}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
@@ -366,7 +366,7 @@ export function AdminLessonEditor({
       )}
 
       {/* Sub-navigation tabs */}
-      <div className="flex flex-wrap gap-1.5 bg-[#EEF2FF]/90 border border-indigo-100 p-1.5 rounded-xl w-fit">
+      <div className="flex flex-wrap gap-1.5 bg-[#EBF4F2]/90 border border-teal-900/12 p-1.5 rounded-xl w-fit">
         {(
           [
             ['basic', lb.basic],
@@ -382,8 +382,8 @@ export function AdminLessonEditor({
             onClick={() => setSection(id)}
             className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap btn-press ${
               section === id
-                ? 'bg-white text-[#4338CA] shadow-xs ring-1 ring-indigo-100'
-                : 'text-slate-600 hover:text-[#0B1224]'
+                ? 'bg-white text-[#0F6A6E] shadow-xs ring-1 ring-teal-100'
+                : 'text-slate-600 hover:text-[#152428]'
             }`}
           >
             {label}
@@ -400,7 +400,7 @@ export function AdminLessonEditor({
               <select
                 value={form.courseId}
                 onChange={(e) => handleCourseChange(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
               >
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -414,7 +414,7 @@ export function AdminLessonEditor({
               <select
                 value={form.level}
                 onChange={(e) => setForm({ ...form, level: e.target.value as CefrLevel })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
               >
                 {(['A1', 'A2', 'B1', 'B2', 'C1'] as CefrLevel[]).map((l) => (
                   <option key={l} value={l}>
@@ -430,7 +430,7 @@ export function AdminLessonEditor({
                 min={1}
                 value={form.order}
                 onChange={(e) => setForm({ ...form, order: Number(e.target.value) || 1 })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
               />
             </div>
             <div>
@@ -443,16 +443,16 @@ export function AdminLessonEditor({
                 max={100}
                 value={form.passScore}
                 onChange={(e) => setForm({ ...form, passScore: Number(e.target.value) || 60 })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
               />
             </div>
           </div>
 
           {/* VIDEO LESSON UPLOADER + URL */}
-          <div className="p-5 rounded-2xl bg-ice-mesh border border-indigo-200/70 space-y-4">
+          <div className="p-5 rounded-2xl bg-ice-mesh border border-teal-700/16 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#0B1224]">
-                <Video className="w-4 h-4 text-[#4338CA]" />
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#152428]">
+                <Video className="w-4 h-4 text-[#0F6A6E]" />
                 <span>{t.admin.videoUrlLabel}</span>
               </div>
               <input
@@ -484,7 +484,7 @@ export function AdminLessonEditor({
                   value={form.videoUrl}
                   onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
                   placeholder="https://www.youtube.com/watch?v=... or /api/uploads/..."
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
                 />
               </div>
               <div>
@@ -494,7 +494,7 @@ export function AdminLessonEditor({
                   onChange={(e) => setForm({ ...form, videoDuration: e.target.value })}
                   placeholder="06:30"
                   aria-label={lb.videoDuration}
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white font-mono focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white font-mono focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
                 />
               </div>
               <div>
@@ -505,13 +505,13 @@ export function AdminLessonEditor({
                   onChange={(e) => setForm({ ...form, durationMinutes: Number(e.target.value) || 15 })}
                   aria-label={t.admin.durationLabel}
                   placeholder={t.admin.durationLabel}
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
                 />
               </div>
             </div>
 
             {form.videoUrl && isDirectVideo && (
-              <div className="rounded-xl overflow-hidden bg-black max-w-md border border-indigo-200/70 shadow-sm">
+              <div className="rounded-xl overflow-hidden bg-black max-w-md border border-teal-700/16 shadow-sm">
                 <video src={form.videoUrl} controls playsInline className="w-full aspect-video" />
               </div>
             )}
@@ -531,10 +531,10 @@ export function AdminLessonEditor({
           </div>
 
           {/* LESSON IMAGE / THUMBNAIL UPLOADER */}
-          <div className="p-5 rounded-2xl bg-[#F0FDFA]/80 border border-cyan-200/80 space-y-4">
+          <div className="p-5 rounded-2xl bg-[#EBF4F2]/75 border border-teal-700/20 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#0B1224]">
-                <ImageIcon className="w-4 h-4 text-[#0891B2]" />
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#152428]">
+                <ImageIcon className="w-4 h-4 text-[#2A9D8F]" />
                 <span>{lb.lessonThumbLabel}</span>
               </div>
               <input
@@ -548,7 +548,7 @@ export function AdminLessonEditor({
                 type="button"
                 disabled={uploadingImage}
                 onClick={() => imageInputRef.current?.click()}
-                className="btn-press inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#0E7490] bg-white hover:bg-cyan-50 border border-cyan-300 rounded-xl cursor-pointer disabled:opacity-60"
+                className="btn-press inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#0F6A6E] bg-white hover:bg-[#EBF4F2] border border-teal-700/22 rounded-xl cursor-pointer disabled:opacity-60"
               >
                 {uploadingImage ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -563,14 +563,14 @@ export function AdminLessonEditor({
               value={form.thumbnailUrl || ''}
               onChange={(e) => setForm({ ...form, thumbnailUrl: e.target.value })}
               placeholder="https://... or /api/uploads/..."
-              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#0891B2] focus:ring-2 focus:ring-cyan-100 focus:outline-none"
+              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#2A9D8F] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
             />
             {form.thumbnailUrl && (
               <div className="flex items-center gap-4">
                 <img
                   src={form.thumbnailUrl}
                   alt="Lesson cover preview"
-                  className="w-36 aspect-video object-cover rounded-xl border border-cyan-200 shadow-xs"
+                  className="w-36 aspect-video object-cover rounded-xl border border-teal-700/20 shadow-xs"
                 />
                 <button
                   type="button"
@@ -588,9 +588,9 @@ export function AdminLessonEditor({
             {(['kg', 'ru', 'en'] as Lang[]).map((l) => (
               <div
                 key={l}
-                className="space-y-3 bg-[#F8FAFF] p-4 rounded-2xl border border-indigo-100"
+                className="space-y-3 bg-[#FAFAF7] p-4 rounded-2xl border border-teal-900/12"
               >
-                <div className="text-xs font-mono font-bold text-[#4338CA] uppercase">{l}</div>
+                <div className="text-xs font-mono font-bold text-[#0F6A6E] uppercase">{l}</div>
                 <input
                   type="text"
                   placeholder={`Title (${l.toUpperCase()})`}
@@ -598,7 +598,7 @@ export function AdminLessonEditor({
                   onChange={(e) =>
                     setForm({ ...form, title: { ...form.title, [l]: e.target.value } })
                   }
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
                 />
                 <input
                   type="text"
@@ -607,7 +607,7 @@ export function AdminLessonEditor({
                   onChange={(e) =>
                     setForm({ ...form, summary: { ...form.summary, [l]: e.target.value } })
                   }
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
                 />
                 <textarea
                   rows={3}
@@ -619,7 +619,7 @@ export function AdminLessonEditor({
                       explanation: { ...form.explanation, [l]: e.target.value },
                     })
                   }
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
                 />
                 <input
                   type="text"
@@ -631,7 +631,7 @@ export function AdminLessonEditor({
                       grammarTitle: { ...form.grammarTitle, [l]: e.target.value },
                     })
                   }
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
                 />
                 <textarea
                   rows={2}
@@ -643,7 +643,7 @@ export function AdminLessonEditor({
                       grammarRule: { ...form.grammarRule, [l]: e.target.value },
                     })
                   }
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#4338CA] focus:ring-2 focus:ring-[#E0E7FF] focus:outline-none"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-[#0F6A6E] focus:ring-2 focus:ring-[#D5E6E3] focus:outline-none"
                 />
               </div>
             ))}
@@ -660,10 +660,10 @@ export function AdminLessonEditor({
             form.vocabulary.map((item, idx) => (
               <div
                 key={idx}
-                className="p-4 rounded-2xl bg-[#F8FAFF] border border-indigo-100 space-y-3"
+                className="p-4 rounded-2xl bg-[#FAFAF7] border border-teal-900/12 space-y-3"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono font-semibold text-[#4338CA]">
+                  <span className="text-xs font-mono font-semibold text-[#0F6A6E]">
                     #{idx + 1}
                   </span>
                   <button
@@ -740,7 +740,7 @@ export function AdminLessonEditor({
           <button
             type="button"
             onClick={addVocab}
-            className="btn-press inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#4338CA] bg-[#EEF2FF] hover:bg-[#E0E7FF] rounded-xl cursor-pointer"
+            className="btn-press inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#0F6A6E] bg-[#EBF4F2] hover:bg-[#D5E6E3] rounded-xl cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             {lb.addWord}
@@ -754,10 +754,10 @@ export function AdminLessonEditor({
           {form.examples.map((ex, idx) => (
             <div
               key={idx}
-              className="p-4 rounded-2xl bg-[#F8FAFF] border border-indigo-100 space-y-3"
+              className="p-4 rounded-2xl bg-[#FAFAF7] border border-teal-900/12 space-y-3"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-semibold text-[#4338CA]">#{idx + 1}</span>
+                <span className="text-xs font-mono font-semibold text-[#0F6A6E]">#{idx + 1}</span>
                 <button
                   type="button"
                   onClick={() =>
@@ -801,7 +801,7 @@ export function AdminLessonEditor({
           <button
             type="button"
             onClick={addExample}
-            className="btn-press inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#4338CA] bg-[#EEF2FF] hover:bg-[#E0E7FF] rounded-xl cursor-pointer"
+            className="btn-press inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#0F6A6E] bg-[#EBF4F2] hover:bg-[#D5E6E3] rounded-xl cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             {lb.addExample}
@@ -818,10 +818,10 @@ export function AdminLessonEditor({
             form.practiceTasks.map((pt, idx) => (
               <div
                 key={pt.id}
-                className="p-4 rounded-2xl bg-[#F8FAFF] border border-indigo-100 space-y-3"
+                className="p-4 rounded-2xl bg-[#FAFAF7] border border-teal-900/12 space-y-3"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono font-semibold text-[#4338CA]">#{idx + 1}</span>
+                  <span className="text-xs font-mono font-semibold text-[#0F6A6E]">#{idx + 1}</span>
                   <button
                     type="button"
                     onClick={() =>
@@ -885,7 +885,7 @@ export function AdminLessonEditor({
           <button
             type="button"
             onClick={addPractice}
-            className="btn-press inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#4338CA] bg-[#EEF2FF] hover:bg-[#E0E7FF] rounded-xl cursor-pointer"
+            className="btn-press inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#0F6A6E] bg-[#EBF4F2] hover:bg-[#D5E6E3] rounded-xl cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             {lb.addPractice}
@@ -902,11 +902,11 @@ export function AdminLessonEditor({
             form.quiz.map((q, idx) => (
               <div
                 key={q.id}
-                className="p-4 sm:p-5 rounded-2xl bg-[#F8FAFF] border border-indigo-100 space-y-3"
+                className="p-4 sm:p-5 rounded-2xl bg-[#FAFAF7] border border-teal-900/12 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-3">
-                    <span className="text-xs font-mono font-bold text-[#4338CA]">
+                    <span className="text-xs font-mono font-bold text-[#0F6A6E]">
                       Q{idx + 1}
                     </span>
                     <select
@@ -1053,7 +1053,7 @@ export function AdminLessonEditor({
           <button
             type="button"
             onClick={addQuestion}
-            className="btn-press inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#4338CA] bg-[#EEF2FF] hover:bg-[#E0E7FF] rounded-xl cursor-pointer"
+            className="btn-press inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#0F6A6E] bg-[#EBF4F2] hover:bg-[#D5E6E3] rounded-xl cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             {lb.addQuestion}

@@ -8,6 +8,7 @@ import { z } from 'zod';
 import {
   LEVEL_ORDER,
   addActivity,
+  DEFAULT_SITE_IMAGES,
   computeUserProgress,
   createUserRecord,
   hashPassword,
@@ -20,7 +21,7 @@ import {
   type StoredUser,
 } from './server/store.ts';
 import { adminAuth } from './server/firebase-admin.ts';
-import type { AdminStats, CefrLevel, Lesson, UserRole } from './src/types.ts';
+import type { AdminStats, CefrLevel, Flashcard, Lesson, UserRole } from './src/types.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
@@ -199,7 +200,7 @@ const loginSchema = z.object({
 });
 
 const adminClaimSchema = z.object({
-  fullName: z.string().trim().min(2).max(120).optional().default('FLUENTUP Admin'),
+  fullName: z.string().trim().min(2).max(120).optional().default('Easy English Admin'),
   email: z.string().trim().email().max(180),
   password: z.string().min(8).max(128),
 });
@@ -320,6 +321,7 @@ function getGeminiClient(): GoogleGenAI | null {
 
 const app = express();
 app.disable('x-powered-by');
+app.use('/api/ai/pronunciation-score', express.json({ limit: '8mb' }));
 app.use(express.json({ limit: '1mb' }));
 
 // Security headers suitable for AI Studio iframe preview
@@ -423,7 +425,12 @@ app.get('/api/courses', (_req, res) => {
       // Omit quiz correct answers from public list so answers are server-graded
       quiz: l.quiz.map(({ correctAnswer: _ca, explanation: _ex, ...q }) => q),
     }));
-  res.json({ courses, lessons });
+  const siteImages = {
+    heroImageUrl: db.siteImages?.heroImageUrl || DEFAULT_SITE_IMAGES.heroImageUrl,
+    aboutImageUrl: db.siteImages?.aboutImageUrl || DEFAULT_SITE_IMAGES.aboutImageUrl,
+    aiImageUrl: db.siteImages?.aiImageUrl || DEFAULT_SITE_IMAGES.aiImageUrl,
+  };
+  res.json({ courses, lessons, siteImages });
 });
 
 app.get('/api/lessons/:id', (req, res) => {
@@ -486,7 +493,7 @@ app.post('/api/admin/claim', (req, res) => {
       role: 'admin',
       currentLevel: 'C1',
       avatarUrl: '',
-      bio: 'FLUENTUP Platform Administrator',
+      bio: 'Easy English Platform Administrator',
       joinedAt: new Date().toISOString(),
       preferredLang: 'kg',
       passwordSalt: salt,
@@ -533,12 +540,12 @@ app.post('/api/admin/passcode-login', (req, res) => {
     const { salt, hash } = hashPassword(crypto.randomBytes(24).toString('hex'));
     adminUser = {
       id: `usr-${crypto.randomUUID()}`,
-      fullName: 'FLUENTUP Admin',
+      fullName: 'Easy English Admin',
       email: targetEmail,
       role: 'admin',
       currentLevel: 'C1',
       avatarUrl: '',
-      bio: 'FLUENTUP Platform Administrator',
+      bio: 'Easy English Platform Administrator',
       joinedAt: new Date().toISOString(),
       preferredLang: 'kg',
       passwordSalt: salt,
@@ -572,9 +579,9 @@ app.post('/api/auth/register', (req, res) => {
   });
   db.users.push(user);
   addActivity(db, user.id, 'registered', {
-    kg: 'FLUENTUP платформасына катталдыңыз (A1 деңгээли)',
-    ru: 'Вы зарегистрировались на FLUENTUP (уровень A1)',
-    en: 'Joined FLUENTUP at level A1',
+    kg: 'Easy English платформасына катталдыңыз (A1 деңгээли)',
+    ru: 'Вы зарегистрировались на Easy English (уровень A1)',
+    en: 'Joined Easy English at level A1',
   });
   saveDb(db);
 
@@ -634,9 +641,9 @@ app.post('/api/auth/google', async (req, res) => {
       }
       db.users.push(user);
       addActivity(db, user.id, 'registered', {
-        kg: 'Google аркылуу FLUENTUP платформасына катталдыңыз (A1 деңгээли)',
-        ru: 'Вы вошли через Google на FLUENTUP (уровень A1)',
-        en: 'Signed up with Google on FLUENTUP at level A1',
+        kg: 'Google аркылуу Easy English платформасына катталдыңыз (A1 деңгээли)',
+        ru: 'Вы вошли через Google на Easy English (уровень A1)',
+        en: 'Signed up with Google on Easy English at level A1',
       });
       saveDb(db);
     } else if (!user.avatarUrl && decoded.picture && isSafeUrl(decoded.picture)) {
@@ -839,7 +846,7 @@ app.post('/api/ai/chat', async (req, res) => {
       ? 'Russian (Русский)'
       : 'English';
 
-  const systemInstruction = `You are FLUENTUP AI Tutor, a friendly, clear, and expert English language teacher.
+  const systemInstruction = `You are Easy English AI Tutor, a friendly, clear, and expert English language teacher.
 Primary response language requested by the learner: ${langLabel} (if the learner writes in another language among Kyrgyz, Russian, or English, reply clearly in their language while providing English examples).
 Learner CEFR level: ${parsed.data.level}.
 Your tasks:
@@ -882,6 +889,547 @@ Your tasks:
     const message = err instanceof Error ? err.message : 'AI service error';
     res.status(500).json({ error: `AI request failed: ${message}` });
   }
+});
+
+// --- VOCABULARY FLASHCARDS (PER-USER PERSISTENCE) ---
+const flashcardCreateSchema = z.object({
+  word: z.string().trim().min(1).max(120),
+  translation: z.string().trim().max(240).optional().default(''),
+  phonetic: z.string().trim().max(120).optional().default(''),
+  partOfSpeech: z.string().trim().max(60).optional().default(''),
+  exampleSentence: z.string().trim().max(500).optional().default(''),
+  exampleTranslation: z.string().trim().max(500).optional().default(''),
+  tip: z.string().trim().max(400).optional().default(''),
+  level: z.enum(['A1', 'A2', 'B1', 'B2', 'C1']).optional().default('A1'),
+  deckName: z.string().trim().min(1).max(80).optional().default('General'),
+  status: z.enum(['new', 'learning', 'mastered']).optional().default('new'),
+});
+
+const flashcardUpdateSchema = z.object({
+  word: z.string().trim().min(1).max(120).optional(),
+  translation: z.string().trim().max(240).optional(),
+  phonetic: z.string().trim().max(120).optional(),
+  partOfSpeech: z.string().trim().max(60).optional(),
+  exampleSentence: z.string().trim().max(500).optional(),
+  exampleTranslation: z.string().trim().max(500).optional(),
+  tip: z.string().trim().max(400).optional(),
+  level: z.enum(['A1', 'A2', 'B1', 'B2', 'C1']).optional(),
+  deckName: z.string().trim().min(1).max(80).optional(),
+  status: z.enum(['new', 'learning', 'mastered']).optional(),
+  reviewCount: z.number().int().min(0).max(100000).optional(),
+});
+
+app.get('/api/flashcards', requireAuth, (req: AuthedRequest, res) => {
+  const db = loadDb();
+  const userId = req.authUser!.id;
+  const flashcards = db.flashcards
+    .filter((f) => f.userId === userId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  res.json({ flashcards });
+});
+
+app.post('/api/flashcards', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = flashcardCreateSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please enter a valid vocabulary word.' });
+    return;
+  }
+  const db = loadDb();
+  const userId = req.authUser!.id;
+  const card: Flashcard = {
+    id: `fc-${crypto.randomUUID()}`,
+    userId,
+    word: parsed.data.word,
+    translation: parsed.data.translation,
+    phonetic: parsed.data.phonetic,
+    partOfSpeech: parsed.data.partOfSpeech,
+    exampleSentence: parsed.data.exampleSentence,
+    exampleTranslation: parsed.data.exampleTranslation,
+    tip: parsed.data.tip,
+    level: parsed.data.level,
+    deckName: parsed.data.deckName,
+    status: parsed.data.status,
+    reviewCount: 0,
+    createdAt: new Date().toISOString(),
+  };
+  db.flashcards.push(card);
+  saveDb(db);
+  res.status(201).json({ flashcard: card });
+});
+
+app.patch('/api/flashcards/:id', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = flashcardUpdateSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid flashcard update.' });
+    return;
+  }
+  const db = loadDb();
+  const userId = req.authUser!.id;
+  const target = db.flashcards.find((f) => f.id === req.params.id && f.userId === userId);
+  if (!target) {
+    res.status(404).json({ error: 'Flashcard not found' });
+    return;
+  }
+  if (parsed.data.word !== undefined) target.word = parsed.data.word;
+  if (parsed.data.translation !== undefined) target.translation = parsed.data.translation;
+  if (parsed.data.phonetic !== undefined) target.phonetic = parsed.data.phonetic;
+  if (parsed.data.partOfSpeech !== undefined) target.partOfSpeech = parsed.data.partOfSpeech;
+  if (parsed.data.exampleSentence !== undefined) target.exampleSentence = parsed.data.exampleSentence;
+  if (parsed.data.exampleTranslation !== undefined) target.exampleTranslation = parsed.data.exampleTranslation;
+  if (parsed.data.tip !== undefined) target.tip = parsed.data.tip;
+  if (parsed.data.level !== undefined) target.level = parsed.data.level;
+  if (parsed.data.deckName !== undefined) target.deckName = parsed.data.deckName;
+  if (parsed.data.status !== undefined) target.status = parsed.data.status;
+  if (parsed.data.reviewCount !== undefined) target.reviewCount = parsed.data.reviewCount;
+  saveDb(db);
+  res.json({ flashcard: target });
+});
+
+app.delete('/api/flashcards/:id', requireAuth, (req: AuthedRequest, res) => {
+  const db = loadDb();
+  const userId = req.authUser!.id;
+  const before = db.flashcards.length;
+  db.flashcards = db.flashcards.filter((f) => !(f.id === req.params.id && f.userId === userId));
+  if (db.flashcards.length === before) {
+    res.status(404).json({ error: 'Flashcard not found' });
+    return;
+  }
+  saveDb(db);
+  res.json({ ok: true });
+});
+
+// --- AI FLASHCARD EXAMPLE GENERATOR (SERVER-SIDE GEMINI INTERACTIONS API) ---
+const flashcardAiSchema = z.object({
+  word: z.string().trim().min(1).max(120),
+  translation: z.string().trim().max(240).optional().default(''),
+  level: z.enum(['A1', 'A2', 'B1', 'B2', 'C1']).optional().default('A1'),
+  lang: z.enum(['kg', 'ru', 'en']).optional().default('kg'),
+  previousExample: z.string().trim().max(500).optional().default(''),
+});
+
+app.post('/api/ai/flashcard-example', async (req, res) => {
+  const parsed = flashcardAiSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please enter a word first.' });
+    return;
+  }
+  const ai = getGeminiClient();
+  if (!ai) {
+    res.status(503).json({
+      error: 'AI service key is not configured on the server yet. Please set GEMINI_API_KEY in Settings > Secrets.',
+    });
+    return;
+  }
+
+  const langLabel =
+    parsed.data.lang === 'kg'
+      ? 'Kyrgyz (Кыргызча)'
+      : parsed.data.lang === 'ru'
+      ? 'Russian (Русский)'
+      : 'English';
+
+  const avoidNote = parsed.data.previousExample
+    ? `Make sure the new example sentence is completely different from: "${parsed.data.previousExample}".`
+    : '';
+
+  const prompt = `Create a vocabulary flashcard entry for the English word or phrase: "${parsed.data.word}".
+Target CEFR level: ${parsed.data.level}.
+Learner's UI language: ${langLabel}.
+${parsed.data.translation ? `Learner's known meaning hint: "${parsed.data.translation}".` : ''}
+${avoidNote}
+Return accurate IPA pronunciation, part of speech, natural translation in ${langLabel} (or concise English definition if ${langLabel} is English), one vivid everyday English example sentence tailored to level ${parsed.data.level} that naturally uses "${parsed.data.word}", its translation into ${langLabel}, and a short one-sentence memory tip in ${langLabel}.`;
+
+  try {
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      input: prompt,
+      system_instruction: 'You are Easy English Vocabulary Coach. Output concise, accurate, learner-friendly JSON matching the requested schema.',
+      generation_config: { thinking_level: 'low' },
+      store: false,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            phonetic: { type: 'string', description: 'IPA pronunciation wrapped in slashes, e.g. /rɪˈzɪl.jənt/' },
+            partOfSpeech: { type: 'string', description: 'noun, verb, adjective, adverb, phrase, etc.' },
+            suggestedTranslation: { type: 'string', description: 'Concise meaning in the requested learner language' },
+            exampleSentence: { type: 'string', description: 'Natural English example sentence using the word' },
+            exampleTranslation: { type: 'string', description: 'Translation of the example sentence in the requested learner language' },
+            tip: { type: 'string', description: 'Short one-sentence usage or memory tip in the requested learner language' },
+          },
+          required: ['phonetic', 'partOfSpeech', 'suggestedTranslation', 'exampleSentence', 'exampleTranslation', 'tip'],
+        },
+      },
+    });
+
+    const raw = interaction.output_text?.trim();
+    if (!raw) {
+      res.status(502).json({ error: 'The AI returned an empty response. Please try again.' });
+      return;
+    }
+    const suggestion = JSON.parse(raw);
+    res.json({ suggestion });
+  } catch (err: unknown) {
+    console.error('Gemini flashcard AI error:', err);
+    const message = err instanceof Error ? err.message : 'AI service error';
+    res.status(500).json({ error: `AI request failed: ${message}` });
+  }
+});
+
+// --- AI VOICE PRONUNCIATION SCORING (SERVER-SIDE GEMINI MULTIMODAL AUDIO) ---
+const ALLOWED_AUDIO_MIMES = new Set([
+  'audio/webm',
+  'audio/ogg',
+  'audio/mp4',
+  'audio/x-m4a',
+  'audio/mpeg',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/aac',
+  'audio/flac',
+]);
+
+const pronunciationScoreSchema = z.object({
+  audioBase64: z.string().trim().min(100).max(7_000_000),
+  mimeType: z.string().trim().min(5).max(80),
+  targetText: z.string().trim().min(1).max(320),
+  level: z.enum(['A1', 'A2', 'B1', 'B2', 'C1']).optional().default('A1'),
+  lang: z.enum(['kg', 'ru', 'en']).optional().default('kg'),
+});
+
+app.post('/api/ai/pronunciation-score', async (req, res) => {
+  const parsed = pronunciationScoreSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please record a short audio clip and provide a valid target phrase.' });
+    return;
+  }
+
+  const normalizedMime = parsed.data.mimeType.split(';')[0].trim().toLowerCase();
+  if (!ALLOWED_AUDIO_MIMES.has(normalizedMime)) {
+    res.status(400).json({ error: 'Unsupported audio format. Please record using WebM, MP4, OGG, WAV, or MP3.' });
+    return;
+  }
+
+  const cleanedBase64 = parsed.data.audioBase64.replace(/^data:audio\/[^;]+;base64,/i, '').replace(/\s+/g, '');
+  if (!/^[A-Za-z0-9+/=]+$/.test(cleanedBase64)) {
+    res.status(400).json({ error: 'Invalid audio encoding.' });
+    return;
+  }
+  const approxBytes = Math.floor((cleanedBase64.length * 3) / 4);
+  if (approxBytes > 5 * 1024 * 1024) {
+    res.status(413).json({ error: 'Audio recording is too large. Please keep recordings under 20 seconds.' });
+    return;
+  }
+
+  const ai = getGeminiClient();
+  if (!ai) {
+    res.status(503).json({
+      error: 'AI service key is not configured on the server yet. Please set GEMINI_API_KEY in Settings > Secrets.',
+    });
+    return;
+  }
+
+  const langLabel =
+    parsed.data.lang === 'kg'
+      ? 'Kyrgyz (Кыргызча)'
+      : parsed.data.lang === 'ru'
+      ? 'Russian (Русский)'
+      : 'English';
+
+  const prompt = `Listen carefully to the learner's English audio recording.
+Target phrase the learner intended to say: "${parsed.data.targetText}"
+Learner CEFR level: ${parsed.data.level}
+Feedback language: ${langLabel}
+
+Evaluate their pronunciation strictly based on the audio:
+1. Transcribe exactly what you heard in "transcript" (leave empty if only silence/noise).
+2. Score "overallScore", "accuracyScore", "fluencyScore", and "completenessScore" from 0 to 100 honestly (if audio is silent, unintelligible, or completely unrelated, score low accordingly).
+3. Set "verdict": "excellent" (>= 85), "good" (65-84), or "practice" (< 65).
+4. Write "summaryFeedback" (1-2 encouraging, honest sentences) and "tip" (1 specific, practical pronunciation tip about sounds, stress, linking, or intonation) in ${langLabel}.
+5. In "words", evaluate EVERY word from the target phrase in exact order with status "correct", "minor", or "issue", and a short "note" in ${langLabel} (keep notes brief for correct words like "Так" / "Чётко" / "Clear", or specific advice if mispronounced/skipped).`;
+
+  try {
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      input: [
+        {
+          type: 'audio',
+          mime_type: normalizedMime,
+          data: cleanedBase64,
+        },
+        {
+          type: 'text',
+          text: prompt,
+        },
+      ],
+      system_instruction:
+        'You are Easy English Pronunciation Coach, a warm, precise speech and phonetics teacher. Always return accurate, honest JSON matching the requested schema.',
+      generation_config: { thinking_level: 'low' },
+      store: false,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            transcript: { type: 'string', description: 'Exact transcript of what was spoken' },
+            overallScore: { type: 'integer', description: '0-100 overall pronunciation score' },
+            accuracyScore: { type: 'integer', description: '0-100 sound and word accuracy' },
+            fluencyScore: { type: 'integer', description: '0-100 rhythm, pacing, and smoothness' },
+            completenessScore: { type: 'integer', description: '0-100 coverage of the target phrase' },
+            verdict: { type: 'string', enum: ['excellent', 'good', 'practice'] },
+            summaryFeedback: { type: 'string', description: 'Encouraging 1-2 sentence summary in feedback language' },
+            tip: { type: 'string', description: 'Actionable pronunciation coaching tip in feedback language' },
+            words: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  word: { type: 'string' },
+                  status: { type: 'string', enum: ['correct', 'minor', 'issue'] },
+                  note: { type: 'string' },
+                },
+                required: ['word', 'status', 'note'],
+              },
+            },
+          },
+          required: [
+            'transcript',
+            'overallScore',
+            'accuracyScore',
+            'fluencyScore',
+            'completenessScore',
+            'verdict',
+            'summaryFeedback',
+            'tip',
+            'words',
+          ],
+        },
+      },
+    });
+
+    const raw = interaction.output_text?.trim();
+    if (!raw) {
+      res.status(502).json({ error: 'The AI returned an empty evaluation. Please try recording again.' });
+      return;
+    }
+
+    const parsedJson = JSON.parse(raw);
+    const clamp = (n: unknown) => Math.max(0, Math.min(100, Math.round(Number(n) || 0)));
+    const overallScore = clamp(parsedJson.overallScore);
+    const evaluation = {
+      transcript: String(parsedJson.transcript || ''),
+      overallScore,
+      accuracyScore: clamp(parsedJson.accuracyScore),
+      fluencyScore: clamp(parsedJson.fluencyScore),
+      completenessScore: clamp(parsedJson.completenessScore),
+      verdict:
+        overallScore >= 85 ? 'excellent' : overallScore >= 65 ? 'good' : 'practice',
+      summaryFeedback: String(parsedJson.summaryFeedback || ''),
+      tip: String(parsedJson.tip || ''),
+      words: Array.isArray(parsedJson.words)
+        ? parsedJson.words.slice(0, 40).map((w: { word?: unknown; status?: unknown; note?: unknown }) => ({
+            word: String(w.word || ''),
+            status:
+              w.status === 'correct' || w.status === 'minor' || w.status === 'issue'
+                ? w.status
+                : 'minor',
+            note: String(w.note || ''),
+          }))
+        : [],
+    };
+
+    // If user is authenticated, auto-log +1 pronunciation check & +2 practice minutes toward daily goals
+    let progressSnapshot: ReturnType<typeof computeUserProgress> | undefined;
+    const token = extractBearer(req);
+    const payload = token ? verifyToken(token) : null;
+    if (payload) {
+      const db = loadDb();
+      const user = db.users.find((u) => u.id === payload.uid);
+      if (user) {
+        if (!db.studyGoals) db.studyGoals = {};
+        const existing = db.studyGoals[user.id] || {
+          dailyTargetMinutes: 20,
+          dailyTargetLessons: 1,
+          dailyTargetPronunciations: 3,
+          dailyLog: {},
+          pronunciationLog: {},
+          customGoals: [],
+        };
+        const todayKey = new Date().toISOString().slice(0, 10);
+        if (!existing.pronunciationLog) existing.pronunciationLog = {};
+        existing.pronunciationLog[todayKey] = (existing.pronunciationLog[todayKey] || 0) + 1;
+        existing.dailyLog[todayKey] = Math.min(600, (existing.dailyLog[todayKey] || 0) + 2);
+        db.studyGoals[user.id] = existing;
+        saveDb(db);
+        progressSnapshot = computeUserProgress(db, user.id);
+      }
+    }
+
+    res.json({ evaluation, ...(progressSnapshot ? { progress: progressSnapshot } : {}) });
+  } catch (err: unknown) {
+    console.error('Gemini pronunciation scoring error:', err);
+    const message = err instanceof Error ? err.message : 'AI service error';
+    res.status(500).json({ error: `Pronunciation check failed: ${message}` });
+  }
+});
+
+// --- DAILY STUDY GOALS & PRACTICE LOGGING (PER-USER) ---
+app.put('/api/study-goal', requireAuth, (req: AuthedRequest, res) => {
+  const schema = z
+    .object({
+      dailyTargetMinutes: z.number().int().min(5).max(180).optional(),
+      dailyTargetLessons: z.number().int().min(1).max(10).optional(),
+      dailyTargetPronunciations: z.number().int().min(1).max(30).optional(),
+    })
+    .refine(
+      (d) =>
+        d.dailyTargetMinutes !== undefined ||
+        d.dailyTargetLessons !== undefined ||
+        d.dailyTargetPronunciations !== undefined,
+      { message: 'Provide at least one daily target to update.' }
+    );
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid daily goal values.' });
+    return;
+  }
+  const db = loadDb();
+  const userId = req.authUser!.id;
+  if (!db.studyGoals) db.studyGoals = {};
+  const existing = db.studyGoals[userId] || {
+    dailyTargetMinutes: 20,
+    dailyTargetLessons: 1,
+    dailyTargetPronunciations: 3,
+    dailyLog: {},
+    pronunciationLog: {},
+    customGoals: [],
+  };
+  if (parsed.data.dailyTargetMinutes !== undefined) {
+    existing.dailyTargetMinutes = parsed.data.dailyTargetMinutes;
+  }
+  if (parsed.data.dailyTargetLessons !== undefined) {
+    existing.dailyTargetLessons = parsed.data.dailyTargetLessons;
+  }
+  if (parsed.data.dailyTargetPronunciations !== undefined) {
+    existing.dailyTargetPronunciations = parsed.data.dailyTargetPronunciations;
+  }
+  db.studyGoals[userId] = existing;
+  saveDb(db);
+  res.json({ progress: computeUserProgress(db, userId) });
+});
+
+app.post('/api/study-goal/log', requireAuth, (req: AuthedRequest, res) => {
+  const schema = z.object({
+    minutes: z.number().int().min(1).max(180),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please log between 1 and 180 minutes.' });
+    return;
+  }
+  const db = loadDb();
+  const userId = req.authUser!.id;
+  if (!db.studyGoals) db.studyGoals = {};
+  const existing = db.studyGoals[userId] || {
+    dailyTargetMinutes: 20,
+    dailyTargetLessons: 1,
+    dailyTargetPronunciations: 3,
+    dailyLog: {},
+    pronunciationLog: {},
+    customGoals: [],
+  };
+  const todayKey = new Date().toISOString().slice(0, 10);
+  existing.dailyLog[todayKey] = Math.min(600, (existing.dailyLog[todayKey] || 0) + parsed.data.minutes);
+  db.studyGoals[userId] = existing;
+  saveDb(db);
+  res.json({ progress: computeUserProgress(db, userId) });
+});
+
+app.post('/api/study-goal/custom', requireAuth, (req: AuthedRequest, res) => {
+  const schema = z.object({
+    title: z.string().trim().min(2).max(100),
+    target: z.number().int().min(1).max(50).optional().default(1),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please enter a short daily goal title.' });
+    return;
+  }
+  const db = loadDb();
+  const userId = req.authUser!.id;
+  if (!db.studyGoals) db.studyGoals = {};
+  const existing = db.studyGoals[userId] || {
+    dailyTargetMinutes: 20,
+    dailyTargetLessons: 1,
+    dailyTargetPronunciations: 3,
+    dailyLog: {},
+    pronunciationLog: {},
+    customGoals: [],
+  };
+  const todayKey = new Date().toISOString().slice(0, 10);
+  if (!Array.isArray(existing.customGoals)) existing.customGoals = [];
+  // Keep at most 15 goals for today to keep the checklist tidy
+  const todayGoals = existing.customGoals.filter((g) => g.date === todayKey);
+  if (todayGoals.length >= 15) {
+    res.status(400).json({ error: 'Maximum of 15 custom goals per day reached.' });
+    return;
+  }
+  existing.customGoals.push({
+    id: `dg-${crypto.randomUUID()}`,
+    title: parsed.data.title,
+    target: parsed.data.target,
+    current: 0,
+    date: todayKey,
+  });
+  // Prune goals older than 14 days
+  const cutoff = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
+  existing.customGoals = existing.customGoals.filter((g) => g.date >= cutoff);
+  db.studyGoals[userId] = existing;
+  saveDb(db);
+  res.status(201).json({ progress: computeUserProgress(db, userId) });
+});
+
+app.patch('/api/study-goal/custom/:id', requireAuth, (req: AuthedRequest, res) => {
+  const schema = z.object({
+    current: z.number().int().min(0).max(50),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid goal progress value.' });
+    return;
+  }
+  const db = loadDb();
+  const userId = req.authUser!.id;
+  const existing = db.studyGoals?.[userId];
+  const goal = existing?.customGoals?.find((g) => g.id === req.params.id);
+  if (!goal) {
+    res.status(404).json({ error: 'Daily goal not found.' });
+    return;
+  }
+  goal.current = Math.min(goal.target, parsed.data.current);
+  saveDb(db);
+  res.json({ progress: computeUserProgress(db, userId) });
+});
+
+app.delete('/api/study-goal/custom/:id', requireAuth, (req: AuthedRequest, res) => {
+  const db = loadDb();
+  const userId = req.authUser!.id;
+  const existing = db.studyGoals?.[userId];
+  if (!existing?.customGoals) {
+    res.status(404).json({ error: 'Daily goal not found.' });
+    return;
+  }
+  const before = existing.customGoals.length;
+  existing.customGoals = existing.customGoals.filter((g) => g.id !== req.params.id);
+  if (existing.customGoals.length === before) {
+    res.status(404).json({ error: 'Daily goal not found.' });
+    return;
+  }
+  saveDb(db);
+  res.json({ progress: computeUserProgress(db, userId) });
 });
 
 // --- ADMIN PANEL ROUTES (SERVER-SIDE RBAC) ---
@@ -1058,6 +1606,43 @@ app.post('/api/admin/courses', requireAdminOrTeacher, (req: AuthedRequest, res) 
   res.status(201).json({ course });
 });
 
+app.put('/api/admin/site-images', requireAdminOrTeacher, (req: AuthedRequest, res) => {
+  const schema = z.object({
+    heroImageUrl: z.string().trim().max(500).optional(),
+    aboutImageUrl: z.string().trim().max(500).optional(),
+    aiImageUrl: z.string().trim().max(500).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid image URLs.' });
+    return;
+  }
+  const sanitizeImg = (val: string | undefined, fallback: string): string => {
+    if (!val || !val.trim()) return fallback;
+    const trimmed = val.trim();
+    if (trimmed.startsWith('/') || isSafeUrl(trimmed)) return trimmed;
+    return fallback;
+  };
+  const db = loadDb();
+  const current = db.siteImages || { ...DEFAULT_SITE_IMAGES };
+  db.siteImages = {
+    heroImageUrl:
+      parsed.data.heroImageUrl !== undefined
+        ? sanitizeImg(parsed.data.heroImageUrl, DEFAULT_SITE_IMAGES.heroImageUrl)
+        : current.heroImageUrl,
+    aboutImageUrl:
+      parsed.data.aboutImageUrl !== undefined
+        ? sanitizeImg(parsed.data.aboutImageUrl, DEFAULT_SITE_IMAGES.aboutImageUrl)
+        : current.aboutImageUrl,
+    aiImageUrl:
+      parsed.data.aiImageUrl !== undefined
+        ? sanitizeImg(parsed.data.aiImageUrl, DEFAULT_SITE_IMAGES.aiImageUrl)
+        : current.aiImageUrl,
+  };
+  saveDb(db);
+  res.json({ siteImages: db.siteImages });
+});
+
 app.delete('/api/admin/courses/:id', requireAdminOrTeacher, (req: AuthedRequest, res) => {
   const db = loadDb();
   const target = db.courses.find((c) => c.id === req.params.id);
@@ -1125,8 +1710,79 @@ app.patch('/api/admin/users/:id/password', requireAdminOnly, (req: AuthedRequest
   const { salt, hash } = hashPassword(parsed.data.password);
   target.passwordSalt = salt;
   target.passwordHash = hash;
+  if (db.adminClaim.claimed && db.adminClaim.email === target.email) {
+    db.adminClaim.passwordSalt = salt;
+    db.adminClaim.passwordHash = hash;
+  }
   saveDb(db);
   res.json({ ok: true, user: toPublicUser(target) });
+});
+
+app.patch('/api/admin/users/:id/credentials', requireAdminOnly, (req: AuthedRequest, res) => {
+  const schema = z.object({
+    fullName: z.string().trim().min(2).max(120).optional(),
+    email: z.string().trim().email().max(180).optional(),
+    password: z.string().max(128).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please enter a valid email/Gmail and name.' });
+    return;
+  }
+  const { fullName, email, password } = parsed.data;
+  const trimmedPassword = typeof password === 'string' && password.length > 0 ? password : undefined;
+  if (trimmedPassword !== undefined && trimmedPassword.length < 6) {
+    res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    return;
+  }
+  if (!fullName && !email && !trimmedPassword) {
+    res.status(400).json({ error: 'No changes provided.' });
+    return;
+  }
+
+  const db = loadDb();
+  const target = db.users.find((u) => u.id === req.params.id);
+  if (!target) {
+    res.status(404).json({ error: 'User not found' });
+    return;
+  }
+
+  const previousEmail = target.email;
+  if (email) {
+    const normalizedEmail = email.toLowerCase();
+    if (db.users.some((u) => u.id !== target.id && u.email === normalizedEmail)) {
+      res.status(409).json({ error: 'An account with this email already exists.' });
+      return;
+    }
+    target.email = normalizedEmail;
+  }
+  if (fullName) {
+    target.fullName = fullName;
+  }
+  if (trimmedPassword) {
+    const { salt, hash } = hashPassword(trimmedPassword);
+    target.passwordSalt = salt;
+    target.passwordHash = hash;
+    if (db.adminClaim.claimed && db.adminClaim.email === previousEmail) {
+      db.adminClaim.passwordSalt = salt;
+      db.adminClaim.passwordHash = hash;
+    }
+  }
+  if (db.adminClaim.claimed && db.adminClaim.email === previousEmail) {
+    db.adminClaim.email = target.email;
+  }
+
+  saveDb(db);
+
+  const isSelf = target.id === req.authUser?.id;
+  const token = isSelf
+    ? signToken({ uid: target.id, role: target.role, exp: Date.now() + SESSION_TTL_MS })
+    : undefined;
+  res.json({
+    ok: true,
+    user: toPublicUser(target),
+    ...(token ? { token } : {}),
+  });
 });
 
 app.delete('/api/admin/users/:id', requireAdminOnly, (req: AuthedRequest, res) => {
@@ -1184,7 +1840,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`FLUENTUP server listening on http://localhost:${PORT}`);
+    console.log(`Easy English server listening on http://localhost:${PORT}`);
   });
 }
 

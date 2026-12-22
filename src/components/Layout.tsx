@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Menu, Moon, Sun, UserPlus, X } from 'lucide-react';
 import type { Lang, PageRoute, PublicUser } from '../types';
 import { UI_TEXT } from '../i18n';
 import { FluentUpLogo } from './Brand';
@@ -7,13 +7,24 @@ import { FluentUpLogo } from './Brand';
 interface HeaderProps {
   route: PageRoute;
   lang: Lang;
+  theme: 'light' | 'dark';
   user: PublicUser | null;
   onNavigate: (r: PageRoute) => void;
   onLangChange: (l: Lang) => void;
+  onToggleTheme: () => void;
   onLogout: () => void;
 }
 
-export function AppHeader({ route, lang, user, onNavigate, onLangChange, onLogout }: HeaderProps) {
+export function AppHeader({
+  route,
+  lang,
+  theme,
+  user,
+  onNavigate,
+  onLangChange,
+  onToggleTheme,
+  onLogout,
+}: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const clickTimerRef = useRef<number | null>(null);
@@ -64,13 +75,14 @@ export function AppHeader({ route, lang, user, onNavigate, onLangChange, onLogou
   const primaryLinks: { id: PageRoute; label: string }[] = user
     ? [
         { id: 'courses', label: t.nav.courses },
+        { id: 'flashcards', label: t.nav.flashcards },
         { id: 'dashboard', label: t.nav.dashboard },
         { id: 'ai', label: t.nav.ai },
         { id: 'certificates', label: t.nav.certificates },
-        { id: 'about', label: t.nav.about },
       ]
     : [
         { id: 'courses', label: t.nav.courses },
+        { id: 'flashcards', label: t.nav.flashcards },
         { id: 'ai', label: t.nav.ai },
         { id: 'about', label: t.nav.about },
         { id: 'contact', label: t.nav.contact },
@@ -85,11 +97,11 @@ export function AppHeader({ route, lang, user, onNavigate, onLangChange, onLogou
     <header
       className={`sticky top-0 z-40 header-aurora border-b transition-all duration-300 ${
         scrolled
-          ? 'border-indigo-200/80 shadow-[0_10px_30px_-14px_rgba(30,27,75,0.16)]'
-          : 'border-indigo-100/70'
+          ? 'border-teal-700/18 shadow-[0_10px_30px_-14px_rgba(17,48,54,0.16)]'
+          : 'border-teal-900/9'
       }`}
     >
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 xl:gap-8">
         {/* Zone 1: Brand wordmark (double-click / double-tap opens hidden Admin Panel) */}
         <button
           type="button"
@@ -98,14 +110,14 @@ export function AppHeader({ route, lang, user, onNavigate, onLangChange, onLogou
             e.preventDefault();
             openHiddenAdmin();
           }}
-          className="cursor-pointer transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4338CA] rounded-lg"
-          aria-label="FLUENTUP"
+          className="cursor-pointer transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F6A6E] rounded-lg shrink-0"
+          aria-label="Easy English"
         >
           <FluentUpLogo compact />
         </button>
 
         {/* Zone 2: Single-line navigation links */}
-        <nav className="hidden lg:flex items-center gap-7" aria-label="Primary navigation">
+        <nav className="hidden lg:flex items-center gap-5 xl:gap-7" aria-label="Primary navigation">
           {primaryLinks.map((link) => {
             const active = route === link.id || (link.id === 'courses' && route === 'lesson');
             return (
@@ -114,13 +126,13 @@ export function AppHeader({ route, lang, user, onNavigate, onLangChange, onLogou
                 type="button"
                 onClick={() => go(link.id)}
                 className={`relative text-sm font-medium whitespace-nowrap shrink-0 py-1 transition-colors cursor-pointer group ${
-                  active ? 'text-[#4338CA] font-semibold' : 'text-slate-600 hover:text-[#0B1224]'
+                  active ? 'text-[#0F6A6E] font-semibold' : 'text-slate-600 hover:text-[#152428]'
                 }`}
               >
                 {link.label}
                 <span
                   aria-hidden="true"
-                  className={`absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-gradient-to-r from-[#4338CA] via-[#2563EB] to-[#06B6D4] transition-transform duration-250 origin-left ${
+                  className={`absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-gradient-to-r from-[#0F6A6E] via-[#1E7580] to-[#2A9D8F] transition-transform duration-250 origin-left ${
                     active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100 opacity-60'
                   }`}
                 />
@@ -129,10 +141,10 @@ export function AppHeader({ route, lang, user, onNavigate, onLangChange, onLogou
           })}
         </nav>
 
-        {/* Zone 3: Language switcher + 1 primary action */}
-        <div className="hidden lg:flex items-center gap-3 shrink-0">
+        {/* Zone 3: Language switcher + Register / Login right beside it + Theme toggle */}
+        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
           <div
-            className="flex items-center bg-[#EEF2FF]/90 border border-indigo-100 rounded-xl p-0.5"
+            className="flex items-center bg-[#EBF4F2]/90 border border-teal-900/12 rounded-xl p-0.5"
             role="group"
             aria-label="Language"
           >
@@ -143,8 +155,8 @@ export function AppHeader({ route, lang, user, onNavigate, onLangChange, onLogou
                 onClick={() => onLangChange(l)}
                 className={`px-2.5 py-1 text-xs font-semibold uppercase rounded-lg whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer ${
                   lang === l
-                    ? 'bg-white text-[#4338CA] shadow-xs ring-1 ring-indigo-100'
-                    : 'text-slate-500 hover:text-[#0B1224]'
+                    ? 'bg-white text-[#0F6A6E] shadow-xs ring-1 ring-teal-100'
+                    : 'text-slate-500 hover:text-[#152428]'
                 }`}
               >
                 {l}
@@ -161,36 +173,100 @@ export function AppHeader({ route, lang, user, onNavigate, onLangChange, onLogou
               {user.fullName.split(' ')[0]}
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={() => go('login')}
-              className="btn-aurora px-4 py-2 text-xs font-semibold text-white rounded-xl whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              {t.nav.login}
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => go('register')}
+                className={`btn-aurora inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white rounded-xl whitespace-nowrap shrink-0 cursor-pointer ${
+                  route === 'register' ? 'ring-2 ring-[#64CBBF]/60 ring-offset-1' : ''
+                }`}
+              >
+                <UserPlus className="w-3.5 h-3.5 shrink-0" />
+                {t.nav.register}
+              </button>
+              <button
+                type="button"
+                onClick={() => go('login')}
+                className={`btn-press px-3.5 py-2 text-xs font-semibold rounded-xl whitespace-nowrap shrink-0 cursor-pointer border ${
+                  route === 'login'
+                    ? 'bg-[#D5E6E3] text-[#0F6A6E] border-teal-700/25'
+                    : 'bg-[#EBF4F2]/90 text-[#0F6A6E] border-teal-900/12 hover:bg-[#D5E6E3]/80'
+                }`}
+              >
+                {t.nav.login}
+              </button>
+            </div>
           )}
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="btn-press p-2 rounded-xl bg-[#EBF4F2]/90 border border-teal-900/12 text-[#0F6A6E] hover:bg-teal-100/75 cursor-pointer shrink-0"
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={
+              theme === 'dark'
+                ? lang === 'kg'
+                  ? 'Жарык режим'
+                  : lang === 'ru'
+                  ? 'Светлая тема'
+                  : 'Light mode'
+                : lang === 'kg'
+                ? 'Караңгы режим'
+                : lang === 'ru'
+                ? 'Тёмная тема'
+                : 'Dark mode'
+            }
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-4 h-4 text-amber-300" />
+            ) : (
+              <Moon className="w-4 h-4" />
+            )}
+          </button>
         </div>
 
-        {/* Mobile menu trigger */}
-        <div className="flex lg:hidden items-center gap-2">
-          <div className="flex items-center bg-[#EEF2FF] border border-indigo-100 rounded-lg p-0.5">
+        {/* Tablet & Mobile controls */}
+        <div className="flex lg:hidden items-center gap-2 shrink-0">
+          <div className="flex items-center bg-[#EBF4F2] border border-teal-900/12 rounded-lg p-0.5">
             {(['kg', 'ru', 'en'] as Lang[]).map((l) => (
               <button
                 key={l}
                 type="button"
                 onClick={() => onLangChange(l)}
                 className={`px-1.5 py-1 text-[11px] font-semibold uppercase rounded-md cursor-pointer transition-all ${
-                  lang === l ? 'bg-white text-[#4338CA] shadow-xs' : 'text-slate-500'
+                  lang === l ? 'bg-white text-[#0F6A6E] shadow-xs' : 'text-slate-500'
                 }`}
               >
                 {l}
               </button>
             ))}
           </div>
+          {!user && (
+            <button
+              type="button"
+              onClick={() => go('register')}
+              className="hidden sm:inline-flex items-center gap-1.5 btn-aurora px-3 py-1.5 text-xs font-semibold text-white rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <UserPlus className="w-3.5 h-3.5 shrink-0" />
+              {t.nav.register}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="btn-press p-1.5 rounded-lg bg-[#EBF4F2] border border-teal-900/12 text-[#0F6A6E] cursor-pointer"
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-4 h-4 text-amber-300" />
+            ) : (
+              <Moon className="w-4 h-4" />
+            )}
+          </button>
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
-            className="p-2 rounded-xl text-[#0B1224] hover:bg-[#EEF2FF] transition-colors cursor-pointer"
+            className="p-2 rounded-xl text-[#152428] hover:bg-[#EBF4F2] transition-colors cursor-pointer"
             aria-label="Toggle menu"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -198,16 +274,37 @@ export function AppHeader({ route, lang, user, onNavigate, onLangChange, onLogou
         </div>
       </div>
 
+      {/* Compact top registration & login strip on phones so it stays visible without crowding the logo */}
+      {!user && (
+        <div className="sm:hidden border-t border-teal-900/8 bg-[#EBF4F2]/55 px-4 py-2 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => go('register')}
+            className="btn-aurora flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white rounded-lg whitespace-nowrap cursor-pointer"
+          >
+            <UserPlus className="w-3.5 h-3.5 shrink-0" />
+            {t.nav.register}
+          </button>
+          <button
+            type="button"
+            onClick={() => go('login')}
+            className="btn-press flex-1 px-3 py-1.5 text-xs font-semibold text-[#0F6A6E] bg-white border border-teal-900/12 rounded-lg whitespace-nowrap cursor-pointer"
+          >
+            {t.nav.login}
+          </button>
+        </div>
+      )}
+
       {/* Mobile navigation drawer (no visible Admin link) */}
       {mobileOpen && (
-        <div className="lg:hidden animate-drop border-t border-indigo-100 bg-white/95 backdrop-blur-lg px-4 py-4 space-y-1.5 shadow-xl shadow-indigo-950/10">
+        <div className="lg:hidden animate-drop border-t border-teal-900/12 bg-white/95 backdrop-blur-lg px-4 py-4 space-y-1.5 shadow-xl shadow-teal-950/10">
           {primaryLinks.map((link) => (
             <button
               key={link.id}
               type="button"
               onClick={() => go(link.id)}
               className={`block w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
-                route === link.id ? 'bg-[#EEF2FF] text-[#4338CA] font-semibold' : 'text-slate-700 hover:bg-slate-50'
+                route === link.id ? 'bg-[#EBF4F2] text-[#0F6A6E] font-semibold' : 'text-slate-700 hover:bg-slate-50'
               }`}
             >
               {link.label}
@@ -220,7 +317,7 @@ export function AppHeader({ route, lang, user, onNavigate, onLangChange, onLogou
           >
             {t.nav.contact}
           </button>
-          <div className="pt-3 border-t border-indigo-100/80 flex items-center gap-2">
+          <div className="pt-3 border-t border-teal-900/10 flex items-center gap-2">
             {user ? (
               <>
                 <button
@@ -246,7 +343,7 @@ export function AppHeader({ route, lang, user, onNavigate, onLangChange, onLogou
                 <button
                   type="button"
                   onClick={() => go('login')}
-                  className="btn-press flex-1 px-4 py-2.5 text-sm font-semibold text-[#4338CA] bg-[#EEF2FF] rounded-xl cursor-pointer"
+                  className="btn-press flex-1 px-4 py-2.5 text-sm font-semibold text-[#0F6A6E] bg-[#EBF4F2] rounded-xl cursor-pointer"
                 >
                   {t.nav.login}
                 </button>
@@ -296,7 +393,7 @@ export function AppFooter({
               onClick={handleFooterLogoTap}
               onDoubleClick={() => onNavigate('admin')}
               className="mb-3 cursor-pointer focus:outline-none"
-              aria-label="FLUENTUP"
+              aria-label="Easy English"
             >
               <FluentUpLogo compact light />
             </button>
@@ -310,40 +407,47 @@ export function AppFooter({
               <button
                 type="button"
                 onClick={() => onNavigate('courses')}
-                className="hover:text-[#22D3EE] hover:translate-x-1 transition-all cursor-pointer"
+                className="hover:text-[#64CBBF] hover:translate-x-1 transition-all cursor-pointer"
               >
                 A1 – C1 {t.nav.courses}
               </button>
               <button
                 type="button"
+                onClick={() => onNavigate('flashcards')}
+                className="hover:text-[#64CBBF] hover:translate-x-1 transition-all cursor-pointer"
+              >
+                {t.nav.flashcards}
+              </button>
+              <button
+                type="button"
                 onClick={() => onNavigate('ai')}
-                className="hover:text-[#22D3EE] hover:translate-x-1 transition-all cursor-pointer"
+                className="hover:text-[#64CBBF] hover:translate-x-1 transition-all cursor-pointer"
               >
                 {t.nav.ai}
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('certificates')}
-                className="hover:text-[#22D3EE] hover:translate-x-1 transition-all cursor-pointer"
+                className="hover:text-[#64CBBF] hover:translate-x-1 transition-all cursor-pointer"
               >
                 {t.nav.certificates}
               </button>
             </div>
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-white mb-3">FLUENTUP</h3>
+            <h3 className="text-sm font-semibold text-white mb-3">Easy English</h3>
             <div className="flex flex-col items-start gap-2.5 text-sm">
               <button
                 type="button"
                 onClick={() => onNavigate('about')}
-                className="hover:text-[#22D3EE] hover:translate-x-1 transition-all cursor-pointer"
+                className="hover:text-[#64CBBF] hover:translate-x-1 transition-all cursor-pointer"
               >
                 {t.nav.about}
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('contact')}
-                className="hover:text-[#22D3EE] hover:translate-x-1 transition-all cursor-pointer"
+                className="hover:text-[#64CBBF] hover:translate-x-1 transition-all cursor-pointer"
               >
                 {t.nav.contact}
               </button>
